@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birkenstock (BIRK US) — First Principles Research Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --bg:#0b0e14; --bg2:#11151f; --card:#161b27; --card2:#1c2333;
+  --border:#262e42; --text:#e8eaf0; --muted:#9aa3b8; --dim:#6b7489;
+  --cork:#d4a373; --cork-bright:#e8b985; --blue:#5b8def; --green:#4ade80;
+  --red:#f87171; --amber:#fbbf24; --purple:#a78bfa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.6;overflow-x:hidden}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:1000;background:rgba(11,14,20,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;height:56px;gap:4px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav .logo{font-weight:800;color:var(--cork);font-size:15px;margin-right:12px;flex-shrink:0}
+nav a{color:var(--muted);font-size:12.5px;padding:6px 10px;border-radius:6px;flex-shrink:0;font-weight:500}
+nav a:hover{color:var(--text);background:var(--card2);text-decoration:none}
+nav a.active{color:var(--cork);background:rgba(212,163,115,.12)}
+
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-bottom:1px solid var(--border)}
+.sec-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--cork);border:1px solid rgba(212,163,115,.35);padding:4px 12px;border-radius:20px;margin-bottom:14px}
+h1{font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1.15}
+h2{font-size:clamp(24px,3.4vw,34px);font-weight:800;margin-bottom:8px}
+h3{font-size:19px;font-weight:700;margin:26px 0 10px;color:var(--cork-bright)}
+h4{font-size:15px;font-weight:700;margin:16px 0 6px}
+.sub{color:var(--muted);font-size:15.5px;max-width:880px;margin-bottom:22px}
+p{margin-bottom:12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card h4{margin-top:0}
+.card .big{font-size:30px;font-weight:800;color:var(--cork);line-height:1.2}
+.card .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.card .note{font-size:12.5px;color:var(--dim);margin-top:6px;margin-bottom:0}
+.accent-b .big{color:var(--blue)} .accent-g .big{color:var(--green)} .accent-r .big{color:var(--red)} .accent-a .big{color:var(--amber)} .accent-p .big{color:var(--purple)}
+
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+.chart-box h4{margin:0 0 4px;font-size:15px}
+.chart-box .src{font-size:11px;color:var(--dim);margin:2px 0 12px}
+.chart-wrap{position:relative;height:320px}
+.chart-wrap.tall{height:380px}
+.chart-wrap.short{height:260px}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;padding:9px 10px;border-bottom:1px solid var(--border);font-weight:700}
+td{padding:9px 10px;border-bottom:1px solid rgba(38,46,66,.55);vertical-align:top}
+tr:hover td{background:rgba(91,141,239,.04)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-scroll{overflow-x:auto}
+.pos{color:var(--green)} .neg{color:var(--red)} .neu{color:var(--amber)}
+
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;margin-right:4px}
+.pill.buy{background:rgba(74,222,128,.14);color:var(--green)}
+.pill.hold{background:rgba(251,191,36,.14);color:var(--amber)}
+.pill.bear{background:rgba(248,113,113,.14);color:var(--red)}
+
+.quote{border-left:3px solid var(--cork);background:var(--card2);padding:14px 18px;border-radius:0 10px 10px 0;margin:10px 0;font-size:13.5px}
+.quote .who{display:block;font-size:11.5px;color:var(--dim);margin-top:6px;font-style:normal}
+.callout{background:linear-gradient(135deg,rgba(212,163,115,.08),rgba(91,141,239,.06));border:1px solid rgba(212,163,115,.3);border-radius:14px;padding:22px;margin:18px 0}
+.callout h4{margin-top:0;color:var(--cork)}
+.explainer{background:rgba(91,141,239,.07);border:1px solid rgba(91,141,239,.25);border-radius:12px;padding:18px 20px;margin:14px 0;font-size:14px}
+.explainer .ex-tag{font-size:10.5px;font-weight:800;letter-spacing:1.5px;color:var(--blue);text-transform:uppercase;display:block;margin-bottom:6px}
+
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:14px 0}
+.flow .step{flex:1;min-width:150px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13px;position:relative}
+.flow .step b{display:block;color:var(--cork);margin-bottom:4px;font-size:13.5px}
+.flow .arrow{display:flex;align-items:center;color:var(--cork);font-size:20px;font-weight:800}
+
+#map-mfg,#map-geo{height:480px;border-radius:14px;border:1px solid var(--border);z-index:1}
+.leaflet-popup-content-wrapper{background:var(--card2);color:var(--text);border-radius:10px;border:1px solid var(--border)}
+.leaflet-popup-tip{background:var(--card2)}
+.leaflet-popup-content{font-size:13px;line-height:1.5}
+.leaflet-popup-content b{color:var(--cork)}
+
+.bb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+.bb-col{border-radius:14px;padding:24px;border:1px solid}
+.bb-bull{background:rgba(74,222,128,.05);border-color:rgba(74,222,128,.3)}
+.bb-bear{background:rgba(248,113,113,.05);border-color:rgba(248,113,113,.3)}
+.bb-col h3{margin-top:0}
+.bb-bull h3{color:var(--green)} .bb-bear h3{color:var(--red)}
+.bb-col li{margin:10px 0;font-size:13.8px}
+ul,ol{padding-left:22px}
+li{margin:6px 0}
+
+.risk{display:flex;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.risk .sev{flex-shrink:0;width:60px;text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;padding-top:2px}
+.risk .sev span{display:block;font-size:22px}
+.sev.hi{color:var(--red)} .sev.med{color:var(--amber)} .sev.lo{color:var(--green)}
+.risk b{display:block;margin-bottom:3px}
+.risk p{margin:0;font-size:13.5px;color:var(--muted)}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab-btn{background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+.tab-btn.active{background:rgba(212,163,115,.15);color:var(--cork);border-color:rgba(212,163,115,.4)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.vis{opacity:1;transform:none}
+
+.hero{padding:72px 0 56px;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(212,163,115,.13),transparent),radial-gradient(ellipse 50% 40% at 90% 10%,rgba(91,141,239,.08),transparent)}
+.hero .tagline{color:var(--muted);font-size:17px;max-width:860px;margin:18px 0 8px}
+.hero .meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:12.5px;margin-top:10px}
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:36px}
+.counter{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center}
+.counter .val{font-size:28px;font-weight:800;color:var(--cork);font-variant-numeric:tabular-nums}
+.counter .cap{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+
+footer{padding:40px 0 60px;color:var(--dim);font-size:12.5px}
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:18px}
+.toc-grid a{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--text);font-size:13.5px;font-weight:600;display:block}
+.toc-grid a:hover{border-color:var(--cork);text-decoration:none}
+.toc-grid a span{display:block;font-size:11.5px;color:var(--dim);font-weight:400;margin-top:2px}
+@media(max-width:640px){.chart-wrap{height:260px}.chart-wrap.tall{height:300px}#map-mfg,#map-geo{height:380px}}
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <span class="logo">BIRK US</span>
+  <a href="#overview">Overview</a>
+  <a href="#industry101">Footwear 101</a>
+  <a href="#business">Business Model</a>
+  <a href="#drivers">Drivers</a>
+  <a href="#moat">Moat</a>
+  <a href="#brand">Brand Heat</a>
+  <a href="#channels">Channels</a>
+  <a href="#manufacturing">Manufacturing</a>
+  <a href="#fx">FX &amp; Tariffs</a>
+  <a href="#geography">Geography</a>
+  <a href="#financials">Financials</a>
+  <a href="#q2">2Q26</a>
+  <a href="#valuation">Valuation</a>
+  <a href="#capital">Capital Return</a>
+  <a href="#bullbear">Bull vs Bear</a>
+  <a href="#risks">Risks</a>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="overview">
+  <div class="wrap">
+    <span class="sec-tag">Equity Research Dashboard · NYSE: BIRK</span>
+    <h1>Birkenstock Holding plc</h1>
+    <p class="tagline">A 250-year-old German orthopedic footbed maker that became one of the world's hottest premium footwear brands — now a public company testing whether <b style="color:var(--cork)">engineered scarcity</b> can scale into a 13–15% compounder.</p>
+    <div class="meta">
+      <span>Fiscal year ends 30 September</span><span>Reports in EUR, trades in USD</span><span>IPO Oct 13, 2023 @ $46.00</span><span>Compiled 11 June 2026 from 16 broker documents + 4 financial models</span>
+    </div>
+    <div class="counters">
+      <div class="counter"><div class="val" data-count="2097" data-prefix="€" data-suffix="M">0</div><div class="cap">FY25 revenue (+18% ccy)</div></div>
+      <div class="counter"><div class="val" data-count="31.8" data-decimals="1" data-suffix="%">0</div><div class="cap">FY25 adj. EBITDA margin</div></div>
+      <div class="counter"><div class="val" data-count="38.3" data-decimals="1" data-suffix="M">0</div><div class="cap">Pairs sold FY25</div></div>
+      <div class="counter"><div class="val" data-count="90" data-prefix="&gt;" data-suffix="%">0</div><div class="cap">Full-price sell-through (industry record)</div></div>
+      <div class="counter"><div class="val" data-count="1774">0</div><div class="cap">Founded — 250+ years of footbed heritage</div></div>
+      <div class="counter"><div class="val" data-count="62.4" data-decimals="1" data-suffix="%">0</div><div class="cap">Still owned by L Catterton (overhang)</div></div>
+    </div>
+
+    <div class="toc-grid">
+      <a href="#industry101">Start from zero<span>How premium footwear economics work</span></a>
+      <a href="#drivers">Revenue &amp; cost drivers<span>Units × ASP → margins, step by step</span></a>
+      <a href="#manufacturing">Interactive factory map<span>Why "Made in Germany" is the whole story</span></a>
+      <a href="#bullbear">The debate<span>Brand momentum vs. valuation reset</span></a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ EXEC SUMMARY ============ -->
+<section id="tldr">
+  <div class="wrap">
+    <span class="sec-tag">Executive Summary</span>
+    <h2>The whole thesis on one screen</h2>
+    <p class="sub">Everything below is built from the broker notes and models in this research folder (Goldman Sachs, Morgan Stanley, UBS, Jefferies, Bernstein, plus AlphaSense primers synthesizing BTIG, Evercore, Deutsche Bank, Piper Sandler, Seaport, William Blair, Guggenheim and expert calls).</p>
+
+    <div class="grid g3">
+      <div class="card reveal"><div class="lbl">What it is</div><div class="big">A footbed monopoly</div><p class="note">Birkenstock doesn't think of itself as a shoe company — it is a "footbed business." Its anatomically shaped cork-latex footbed, made on custom machinery that exists nowhere else, is 100% produced in Germany. Five decades-old silhouettes (Madrid, Arizona, Boston, Gizeh, Mayari) still drive ~75% of revenue.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">How it grows</div><div class="big">13–15% ccy</div><p class="note">The algorithm: ~10% unit growth (deliberately capacity-capped) + ~3–5% price/mix from premiumization, closed-toe shift (38% of sales), and APAC expansion. Management reiterated this 3-year target at the Jan-2026 CMD and again after 2Q26.</p></div>
+      <div class="card reveal accent-g"><div class="lbl">The setup</div><div class="big">~13–16x P/E</div><p class="note">After a 2Q26 "FX miss" (stock −13% to $33), BIRK traded at ~8x FY27 EV/EBITDA — its lowest since IPO — vs. footwear/lifestyle peers at 17–24x earnings. Management answered with a $250M accelerated buyback (&gt;10% of free float). Stock rebounded ~25%+.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">The bull case</div><div class="big">Supply-constrained</div><p class="note">Every region grew double-digit constant-currency in 2Q26. Full-price realization &gt;90%. Wholesale demand is deliberately under-filled by 20–30%. Bulls (GS, UBS, Jefferies): the misses are all FX, tariffs and the Middle East — not demand.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">The bear case</div><div class="big">Brand heat fading?</div><p class="note">Bernstein (Market-Perform): Google/Baidu search interest decelerating, web traffic underperforming peers, B2B outgrowing DTC — a classic pattern when a fashion brand cools. Bergdorf Goodman exited the brand. "Valued as a footwear brand that has gone out of favor."</p></div>
+      <div class="card reveal accent-p"><div class="lbl">The kicker</div><div class="big">$250M ASR</div><p class="note">May 20, 2026: accelerated share repurchase covering &gt;10% of free float, complete by end-June. CEO Reichert: "strong disconnect" between price and fundamentals. Leverage still falls toward zero net debt by FY28 on broker models.</p></div>
+    </div>
+
+    <h3>Live market view</h3>
+    <div class="chart-box">
+      <div class="tradingview-widget-container" style="height:440px">
+        <div id="tv_chart" style="height:100%"></div>
+      </div>
+      <p class="src" style="margin-top:8px">Interactive TradingView chart — NYSE:BIRK. Context: IPO Oct-23 at $46; 52-week range $32.44–$59.50; closed $33.07 on the 2Q26 print (May 13, 2026), $33.21 on May 20 (ASR announced May 21), $43.41 by Jun 3 — a ~25%+ rebound (Guggenheim via AlphaSense).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INDUSTRY 101 ============ -->
+<section id="industry101">
+  <div class="wrap">
+    <span class="sec-tag">First Principles · Section 01</span>
+    <h2>Footwear 101 — what you need to know before anything else</h2>
+    <p class="sub">Assume zero background. Here is how the industry works, and why Birkenstock is structurally unusual within it.</p>
+
+    <div class="explainer"><span class="ex-tag">First principles</span>
+      <b>A shoe company makes money on a simple equation:</b> Revenue = pairs sold (units) × average selling price (ASP). Profit depends on what it costs to make each pair (gross margin) and what it costs to sell it (marketing, stores, logistics = operating expenses). Almost every strategic choice in footwear is a trade-off inside that equation: sell more pairs cheaply, or fewer pairs expensively; make shoes yourself, or outsource to Asia; sell through other people's stores (wholesale), or your own (direct-to-consumer).
+    </div>
+
+    <div class="grid g2">
+      <div class="card reveal">
+        <h4>How the industry normally works</h4>
+        <ul style="font-size:13.5px">
+          <li><b>Outsourced manufacturing.</b> Nike, Adidas, Crocs, UGG — virtually all Western brands design shoes but have them made by contract factories in Vietnam, China, Indonesia. This keeps costs low and capacity flexible.</li>
+          <li><b>Push model.</b> Brands "sell in" as much as possible to retailers each season. Unsold stock gets marked down — which is why most footwear is on perpetual discount.</li>
+          <li><b>Fashion cycle risk.</b> Footwear brands are hit-driven. When a style gets hot (Crocs clogs, UGG boots, Stanley cups in adjacent categories), revenue explodes — and when the fashion moment passes, it collapses. This is the single biggest fear investors have about any hot footwear brand.</li>
+          <li><b>Channel economics.</b> Selling wholesale (B2B) means ~50% gross margin; selling direct (own stores/website, DTC) means ~75% — but DTC requires you to pay for the stores, traffic and inventory risk yourself.</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h4>How Birkenstock breaks every rule</h4>
+        <ul style="font-size:13.5px">
+          <li><b>Makes its own shoes in Germany.</b> 100% of footbeds produced in-house in Germany; &gt;95% of all products assembled in Germany/EU. Unique among Western mass-market brands. Protects the IP, controls quality — but caps how fast volume can grow.</li>
+          <li><b>Sell-through, not sell-in.</b> CEO Reichert at the Jan-26 CMD: "we are a sell-through company, not a sell-in company." Birkenstock deliberately ships wholesale partners only 70–80% of what they want.</li>
+          <li><b>Engineered scarcity ⇒ no markdowns.</b> Because retailers are under-supplied, &gt;90% of pairs sell at full price (97–98% at leading US youth/sporting chains) — an industry record. No discounts protects both margin and brand image.</li>
+          <li><b>Function over fashion claim.</b> The product is positioned as orthopedic equipment ("Naturgewolltes Gehen" — walking as nature intended), with ~86% of buyers citing comfort as the purchase driver and the average US customer owning 3.6 pairs. Bulls argue this makes it a repeat-purchase staple, not a fad.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout reveal">
+      <h4>The one mental model to keep</h4>
+      <p style="margin:0">Birkenstock runs the playbook of a <b>luxury house</b> (scarcity, full price, heritage, vertical integration — think Hermès, not Nike) at <b>accessible price points</b> (€55–€890, core ~€110–160). The entire investment debate is whether that model holds: bulls say supply-constrained scarcity makes growth unusually predictable; bears say underneath the scarcity, consumer heat is quietly cooling — and the multiple has already de-rated from luxury-adjacent to ordinary-footwear (~15x NTM P/E, vs Tod's/Jimmy Choo ~20x and BIRK's own IPO-era premium).</p>
+    </div>
+
+    <h3>Key vocabulary (used throughout this dashboard)</h3>
+    <div class="grid g3" style="font-size:13px">
+      <div class="card"><b style="color:var(--cork)">ccy / cFX / constant currency</b><p class="note">Growth excluding currency translation. BIRK reports in EUR but earns ~50% of revenue in USD — so when the dollar weakens, reported EUR numbers shrink even if business is unchanged.</p></div>
+      <div class="card"><b style="color:var(--cork)">B2B vs DTC</b><p class="note">B2B = wholesale: selling to ~6,000 retail partners (Foot Locker, JD Sports, department stores). DTC = direct-to-consumer: own stores + birkenstock.com. DTC revenue per pair ≈ 2.4× wholesale.</p></div>
+      <div class="card"><b style="color:var(--cork)">ASP</b><p class="note">Average selling price per pair. BIRK's group ASP rose from ~€34 (FY21) to ~€55 (FY25) via price increases and richer mix — half the growth story.</p></div>
+      <div class="card"><b style="color:var(--cork)">Closed-toe</b><p class="note">Clogs (Boston), loafers, boots, sneakers — vs. open-toe sandals (Arizona). Closed-toe = 38% of sales (11% in FY19), priced 20–40% higher, and makes BIRK a year-round brand instead of a summer one.</p></div>
+      <div class="card"><b style="color:var(--cork)">Adj. EBITDA margin</b><p class="note">Operating profit before depreciation, as % of sales — the company's headline profitability metric. FY25: 31.8%, industry-leading. Guidance: 30%+ long term.</p></div>
+      <div class="card"><b style="color:var(--cork)">Full-price realization / sell-through</b><p class="note">Share of product sold without discount (&gt;90% for BIRK), and how fast retail partners' stock actually sells to consumers (B2B sell-through was +30%+ in 2Q26).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BUSINESS MODEL ============ -->
+<section id="business">
+  <div class="wrap">
+    <span class="sec-tag">Section 02</span>
+    <h2>Business model — from a 1774 workshop to a €2.1B footbed machine</h2>
+    <p class="sub">Birkenstock's shoemaking lineage dates to <b>1774</b> (Johannes &amp; Johann Adam Birkenstock, Germany). The modern company was reshaped in <b>2013</b> when Oliver Reichert became the first non-family CEO, <b>2021</b> when private-equity firm L Catterton (backed by LVMH/Arnault) bought a majority stake at &gt;6x leverage, and <b>October 2023</b> when it IPO'd on the NYSE at $46.</p>
+
+    <div class="grid g4">
+      <div class="card reveal"><div class="lbl">The product engine</div><div class="big">&gt;700</div><p class="note">silhouettes in the archive. Strategy is "celebrate the archive": refresh proven shapes with new materials/colors rather than invent new designs.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">Concentration</div><div class="big">~75%</div><p class="note">of revenue from the "Big 5": Madrid (1963), Arizona (1973), Boston (1976), Gizeh (1983), Mayari (2009). Arizona alone grew &gt;20% CAGR FY18–23 and is still growing double-digit.</p></div>
+      <div class="card reveal accent-g"><div class="lbl">Price ladder</div><div class="big">€55→€890</div><p class="note">From entry EVA foam sandals to the Paris-designed "1774" luxury line (Dior, Valentino, Jil Sander, Rick Owens, Manolo Blahnik collabs). Core models ~€110–160.</p></div>
+      <div class="card reveal accent-p"><div class="lbl">Loyalty</div><div class="big">3.6 pairs</div><p class="note">owned by the average US customer (BTIG survey); ~86% cite comfort as the purchase driver; ~13M digital members spend ~20% more per transaction.</p></div>
+    </div>
+
+    <h3>The revenue equation, visualized</h3>
+    <div class="flow reveal">
+      <div class="step"><b>Units: 38.3M pairs (FY25)</b>28.2M in FY21 → 38.3M FY25 → ~42.5M FY26E. Growth deliberately capped at ~10%/yr by German factory capacity — roadmap to 52M (FY28) and 60M (FY30).</div>
+      <div class="arrow">×</div>
+      <div class="step"><b>ASP: ~€55/pair</b>Up from ~€34 in FY21. Driven by like-for-like price increases (+LSD%), closed-toe mix (priced 1.2–1.3× open-toe), premium materials, 1774 halo, and APAC mix (highest regional ASP).</div>
+      <div class="arrow">=</div>
+      <div class="step"><b>Revenue: €2,097M FY25</b>+18% ccy. FY26 guide: +13–15% ccy → €2.30–2.35B. Split ~2/3 volume, ~1/3 price/mix (GS).</div>
+    </div>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Units sold vs. average selling price</h4>
+        <p class="src">Source: Goldman Sachs model (26-May-2026). FY26E estimated.</p>
+        <div class="chart-wrap"><canvas id="chUnitsASP"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Closed-toe: from summer sandal to year-round brand</h4>
+        <p class="src">Closed-toe % of sales. Source: AlphaSense primer / company disclosures; FY26 ~40% (GS). 11 of top-20 silhouettes are now closed-toe.</p>
+        <div class="chart-wrap"><canvas id="chClosedToe"></canvas></div>
+      </div>
+    </div>
+
+    <div class="explainer"><span class="ex-tag">Why closed-toe matters so much</span>
+      Open-toe sandals sell in spring/summer; clogs, loafers and boots sell year-round. Closed-toe went from 11% of sales (FY19) to 38% (FY25), grew ~40% CAGR since FY19, and carries a 20–40% price premium. But there's a catch that explains the company's biggest constraint: <b>a Boston clog takes &gt;2× the production minutes of an Arizona sandal</b> (some styles 2.7×; a rivet-suede Boston takes 3.5× an Arizona Birkoflor per Morgan Stanley). More closed-toe demand = fewer total pairs out of the same factories. That's why FY26 unit growth is capped at ~10% and why new factories (see <a href="#manufacturing">Manufacturing</a>) are the real growth unlock.
+    </div>
+
+    <h3>Product architecture &amp; price ladder</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>Tier</th><th>Price point</th><th>What it is</th><th>Margin role</th></tr>
+      <tr><td><b>Entry / EVA</b></td><td class="num">€40–55</td><td>Molded foam Arizonas/clogs (made at Pasewalk, fully automated)</td><td>Highest gross margin — automation; recruits new customers, still priced above peers</td></tr>
+      <tr><td><b>Core</b></td><td class="num">~€110–160</td><td>Big 5 silhouettes in Birko-Flor / suede / leather; mean core SKU price €124 (Bernstein, France)</td><td>The volume and profit engine; &gt;90% sells at full price</td></tr>
+      <tr><td><b>Closed-toe / new franchises</b></td><td class="num">€130–190+</td><td>Boston clog + derivatives (Amsterdam, Naples), London, Lutry, Utti, Santa Clarita ballerina; Bend sneaker $132; Prescott boot</td><td>Mix-accretive ASP, but labor-intensive (&gt;50 hands touch a leather closed-toe pair) — lower GM% than automated EVA</td></tr>
+      <tr><td><b>1774 luxury line</b></td><td class="num">€405–890</td><td>Paris design office; Danielle Frankel Arizona Pearls €890, Milano Leather €480; Dior/Rick Owens/Stüssy collabs</td><td>Small revenues, big brand halo — pulls AUR past $150 at luxury retailers and recruits Gen-Z/male customers</td></tr>
+      <tr><td><b>Adjacent</b></td><td class="num">—</td><td>Care Essentials natural cosmetics (Apr-2026 launch), footcare, professional/orthopedic ranges</td><td>Optionality; reinforces the "function" positioning</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============ DRIVERS ============ -->
+<section id="drivers">
+  <div class="wrap">
+    <span class="sec-tag">Section 03</span>
+    <h2>Revenue &amp; cost drivers — what actually moves the P&amp;L</h2>
+    <p class="sub">If you remember one diagram from this dashboard, make it this one. Every broker debate maps onto one of these boxes.</p>
+
+    <h3>Revenue drivers</h3>
+    <div class="grid g3">
+      <div class="card reveal"><div class="lbl">1 · Volume (≈2/3 of growth)</div><div class="big">~10%/yr</div><p class="note"><b>Capacity-set, not demand-set.</b> Factories ran at ~38M pairs FY25; roadmap 42.5M FY26E → 52M FY28 → 60M FY30. Volume growth is essentially a schedule of factory openings: Görlitz expansion (FY26), Wittichenau + Arouca extension (FY27), full volumes FY28.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">2 · Price / mix (≈1/3 of growth)</div><div class="big">+3–5%/yr</div><p class="note">Like-for-like price rises (+LSD, "granular and targeted", price-over-inflation), closed-toe mix (1.2–1.3× price), premium materials, 1774 halo, APAC mix (highest ASP region). FY25 = +12% volume +6% ASP.</p></div>
+      <div class="card reveal accent-g"><div class="lbl">3 · Channel mix</div><div class="big">2.4×</div><p class="note">One DTC pair = ~2.4× the revenue of a wholesale pair (sold at full retail, not wholesale price). DTC = 38% of revenue. Every point of DTC mix shift is revenue/margin-accretive — which is why B2B currently outgrowing DTC is the bears' favorite data point.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">4 · Region mix</div><div class="big">APAC 2×</div><p class="note">APAC (11% of sales) grows ~2× group rate (+30% ccy in 2Q26), has the highest ASP and closed-toe penetration, and management guides APAC revenue to <b>double over 3 years</b>. Global share &lt;1% = the white space.</p></div>
+      <div class="card reveal accent-p"><div class="lbl">5 · Doors &amp; stores</div><div class="big">111 → ~240</div><p class="note">111 own stores (H1 FY26) → ~140 by FY26-end → ~240 by FY28 (GS; company says 400+ incl. partner stores). New stores: 1.4× sqm productivity of legacy fleet, 12–18 month payback, +65% local e-commerce traffic halo. ~90% of B2B growth comes from existing doors, not new ones.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">6 · Conversion to direct</div><div class="big">M&amp;A</div><p class="note">Buying back distributors: Australia (Oct-25, AUD 27M base, AUD 88.6M TTM revenue, €12M bargain-purchase gain) converts third-party markup into own revenue. More markets can follow.</p></div>
+    </div>
+
+    <h3>Cost drivers — where the margin comes from (and goes)</h3>
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>FY25 P&amp;L anatomy: €100 of revenue</h4>
+        <p class="src">Adj. figures, GS model. Gross margin 59.1%; SG&amp;A ~27%; adj. EBITDA 31.8%.</p>
+        <div class="chart-wrap"><canvas id="chPnlAnatomy"></canvas></div>
+      </div>
+      <div class="card reveal">
+        <h4>The cost stack, explained</h4>
+        <ul style="font-size:13.5px">
+          <li><b>COGS (~41% of sales).</b> German labor (the big one — &gt;50 hands per leather closed-toe pair), raw materials (cork — 95% from Portugal, natural latex, leather, jute, wool felt; petroleum-based EVA/PU), energy, depreciation of factories. Vertical integration = high <i>fixed</i> costs: great operating leverage when growing, painful if volumes ever fall (MS question #9).</li>
+          <li><b>US tariffs.</b> BIRK pays just over 20% on US shipments (post-"Liberation Day"; was ~10%; EU–US agreed rate is 15%). Hit: −90bps on 2Q26 GM, −100bps in 3Q, −50bps by 4Q. A potential €30M refund (IEEPA tariffs struck down by Supreme Court) is NOT in guidance — free upside option (UBS).</li>
+          <li><b>FX (transactional + translational).</b> Costs are ~all EUR (German production); ~50% of sales are USD. Weak USD compresses both reported revenue and gross margin (−230bps in 2Q26). See <a href="#fx">FX section</a>.</li>
+          <li><b>SG&amp;A (~27–28% of sales).</b> Stores, e-commerce, marketing (mid/upper-funnel push in the US, TikTok Shop launching), logistics, G&amp;A (only 5.3% of revenue — lean). DTC growth pushes SG&amp;A up but gross margin up more.</li>
+          <li><b>Factory ramp-ups.</b> Greenfield Pasewalk cost ~150bps of margin during launch; now absorbed (+30bps tailwind in 2Q26). Wittichenau is a cheaper brownfield retrofit (€18M purchase + €60M capex) — less margin drag in FY27.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Channel economics: why mix is destiny</h4>
+        <p class="src">Source: AlphaSense primer (company disclosures).</p>
+        <div class="chart-wrap short"><canvas id="chChannelEcon"></canvas></div>
+      </div>
+      <div class="card reveal">
+        <h4>Margin bridge logic (the four moving parts)</h4>
+        <table style="font-size:13px">
+          <tr><th>Driver</th><th>Direction</th><th>Current state</th></tr>
+          <tr><td>Price over inflation</td><td class="pos">Tailwind</td><td>+10bps in 2Q26; pricing offsets oil/freight inflation</td></tr>
+          <tr><td>Capacity absorption</td><td class="pos">Tailwind</td><td>+30bps in 2Q26 as Pasewalk fills; Wittichenau drag coming FY27 (smaller)</td></tr>
+          <tr><td>Channel/product mix</td><td class="neu">Mixed</td><td>−30bps in 2Q26: B2B growing faster than DTC; leather closed-toe labor-intensive</td></tr>
+          <tr><td>FX + tariffs</td><td class="neg">Headwind (peaking)</td><td>−320bps combined in 2Q26 → −160bps 3Q → −50bps 4Q. Structural question: can GM return to 60%? CMD target: 57–58% by FY28</td></tr>
+        </table>
+        <p class="note" style="margin-top:10px">Ex-FX and tariffs, 2Q26 gross margin was UP +10bps y/y and EBITDA margin UP +60bps — the bulls' core "underlying margins are fine" argument.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MOAT ============ -->
+<section id="moat">
+  <div class="wrap">
+    <span class="sec-tag">Section 04</span>
+    <h2>Competitive moat — what stops Nike or a copycat?</h2>
+    <p class="sub">Four reinforcing layers. Each on its own is copyable; together they've held for decades.</p>
+
+    <div class="grid g2">
+      <div class="card reveal">
+        <h4>① The footbed itself (product IP)</h4>
+        <p style="font-size:13.5px">The anatomically shaped cork-latex footbed is the product's functional core — positioned closer to orthopedic equipment than fashion. The machinery that makes it <b>does not exist as standard equipment</b>: it is custom-built and designed in-house. A competitor can't buy the machines that make a Birkenstock. The footbed's famous break-in period is even a perverse moat — it signals "medical-grade" function (and deters casual copycats from replicating the real thing).</p>
+      </div>
+      <div class="card reveal">
+        <h4>② Vertical integration in Germany</h4>
+        <p style="font-size:13.5px">100% of footbeds made in-house in Germany; &gt;95% of products assembled in Germany/EU; key components pre-produced at its own Portuguese plant. This protects the IP (no contract factory can leak the process), guarantees quality, and lets the company shift mix quickly. The cost: capital intensity, German labor costs, and volume growth capped by its own construction schedule.</p>
+      </div>
+      <div class="card reveal">
+        <h4>③ Engineered scarcity (distribution discipline)</h4>
+        <p style="font-size:13.5px">Birkenstock fulfills only <b>70–80% of wholesale demand</b> — deliberately leaving 20–30% on the table. Allocation is managed door-by-door ("engineered distribution"), prioritizing sell-through over sell-in. Result: &gt;90% full-price realization, no markdown cycle, retailers that treat BIRK as "one of their absolute best brand partners," and insulation from the discount wars that destroy footwear brand equity. It even pulled product from Amazon to police counterfeits.</p>
+      </div>
+      <div class="card reveal">
+        <h4>④ 250 years of brand authenticity</h4>
+        <p style="font-size:13.5px">Heritage since 1774 can't be replicated at any price. The brand spans the Boston worn by chefs and nurses, the Barbie-movie Arizona moment that recruited Gen-Z, and €890 bridal collabs — while remaining recognizably the same product. The Big 5 silhouettes are 40–60 years old; "newness" is materials and colors, which keeps fashion risk lower than a hit-driven sneaker brand (the bull telling) — though concentration cuts both ways (the bear telling).</p>
+      </div>
+    </div>
+
+    <h3>Competitive map</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>Competitor</th><th>Where they overlap</th><th>How BIRK is positioned (per broker/expert checks)</th></tr>
+      <tr><td><b>Crocs (CROX)</b></td><td>Molded clogs, entry price points</td><td>Crocs owns the opening price point; BIRK starts higher and captures the trade-up. Expert calls: BIRK taking share directly from Crocs in casual. CROX trades at ~8x EV/EBITDA, 9.7x NTM P/E — the bear-case comp for what happens when clog momentum stalls.</td></tr>
+      <tr><td><b>UGG (Deckers)</b></td><td>Comfort/lifestyle, winter</td><td>Adjacent but concentrated in cold-weather shearling; BIRK dominates spring/summer and is expanding year-round via closed-toe.</td></tr>
+      <tr><td><b>HOKA, On Running</b></td><td>"Comfort" messaging</td><td>High-cushion performance running vs. BIRK's heritage orthopedic cork — different products, same wallet. Experts flag both targeting the comfort message with cloud-support tech.</td></tr>
+      <tr><td><b>OOFOS / recovery slides</b></td><td>Recovery footwear</td><td>BIRK capturing share with more fashionable, durable silhouettes; expanding into après-sport/performance-adjacent wholesale doors.</td></tr>
+      <tr><td><b>Fast fashion &amp; counterfeits</b></td><td>Lookalike cork sandals</td><td>The perennial threat. BIRK polices marketplaces aggressively; the real footbed (custom machinery, cork-latex) is hard to fake — but lookalikes dilute the visual signature at the margin.</td></tr>
+      <tr><td><b>Luxury (Hermès Chypre, The Row, Le Monde Béryl)</b></td><td>High-end "ugly sandal"</td><td>Bernstein: BIRK "is currently no Jimmy Choo" — luxury comps price 6–8× higher (Tod's mean €725, Manolo €1,030 vs BIRK core €124). Bergdorf Goodman exited BIRK as HNW shoppers migrated up — a bear data point on luxury credibility.</td></tr>
+    </table></div>
+
+    <div class="callout reveal">
+      <h4>Moat verdict from the notes</h4>
+      <p style="margin:0">Nobody on the sell side disputes the moat <i>mechanics</i> — the debate is about <b>demand durability</b>. BTIG calls BIRK a "rare retail compounder" with predictable double-digit top line; Bernstein's Luca Solca counters that demand is concentrated in decades-old silhouettes and that when footwear brand momentum stalls, the downside can be "significant." The moat protects margins; it cannot manufacture desire.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BRAND HEAT ============ -->
+<section id="brand">
+  <div class="wrap">
+    <span class="sec-tag">Section 05</span>
+    <h2>Brand heat &amp; momentum — the single most important debate</h2>
+    <p class="sub">Bernstein's May-2026 deep dive ("Brand momentum remains the question", Luca Solca) is the definitive bear-side dataset. Birkenstock is "a brand for the summer — any re-acceleration would come now." The verdict so far: <b>the broad signals are still decelerating; the young-platform signals are perking up.</b></p>
+
+    <div class="grid g3">
+      <div class="card reveal accent-r"><div class="lbl">Google Trends (US + worldwide)</div><div class="big">Decelerating</div><p class="note">Seasonal spring pickup arrived as expected, but the YoY growth rate of search interest keeps slowing. Boston clog searches −23% worldwide over winter holiday; double-digit decline in clog search interest.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">Baidu Index (China proxy)</div><div class="big">Declining YoY</div><p class="note">Same seasonal pattern; declining year-over-year growth persists.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">Web traffic (SimilarWeb)</div><div class="big">Underperforming</div><p class="note">birkenstock.com traffic wanes YoY roughly in line with a 14-brand footwear basket — but pages-per-visit (engagement) dropped YoY with BIRK <b>underperforming peers</b>.</p></div>
+      <div class="card reveal accent-g"><div class="lbl">Instagram (SocialBlade)</div><div class="big">Accelerating</div><p class="note">Follower growth continued and accelerated through calendar 1Q26 — Bernstein's "rare bright spot."</p></div>
+      <div class="card reveal accent-a"><div class="lbl">TikTok</div><div class="big">One-off spike?</div><p class="note">Dec–Jan follower spike (~14–16k/month) "seems to have been a one-off for now." TikTok Shop commerce launch is imminent — a potential catalyst.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">WeChat Index (China)</div><div class="big">Possible uptick</div><p class="note">Hints of Spring/Summer acceleration — but only one year of history, so seasonality can't be separated from trend yet.</p></div>
+    </div>
+
+    <div class="explainer"><span class="ex-tag">Why search trends matter for a shoe stock</span>
+      For fashion-adjacent brands, online search interest is the best public real-time proxy for consumer heat — it led the rise AND fall of Crocs, UGG and Stanley. Because Birkenstock deliberately under-supplies the market, its <i>reported revenue can keep growing on schedule even while underlying desire cools</i> — scarcity masks the turn. That's exactly why Bernstein watches search data instead of revenue, and why the stock de-rated to a "footwear brand that has gone out of favor" multiple (~15x NTM P/E) despite zero revenue misses on constant-currency guidance.
+    </div>
+
+    <h3>The wholesale-vs-DTC tell</h3>
+    <div class="grid g2">
+      <div class="card reveal">
+        <p style="font-size:13.5px">Healthy, desirable brands normally grow their own channels (DTC) fastest — consumers seek the brand out. At BIRK, <b>B2B is outgrowing DTC</b> (+15% vs +12% ccy in 2Q26; B2B decelerated from +18% in 1Q26), and online DTC is under pressure (physical retail +60%+ masks it). Bears read this as cooling pull-demand.</p>
+        <p style="font-size:13.5px">The counter: it's industry-wide. Deckers ("wholesale gives consumers more discovery points… pressure on our DTC near term"), Nike (retreating from DTC-first), and Adidas ("not a strategy that D2C should grow faster… it is a result of how the market is") all flag the same consumer shift back to stores. Bernstein concedes this "attenuates" the concern — but notes Adidas and Deckers are already seeing DTC catch back up, while BIRK isn't yet, and BIRK's online skew makes the shift extra painful.</p>
+      </div>
+      <div class="card reveal">
+        <h4>Channel checks: the field evidence (Apr 2026 expert calls)</h4>
+        <ul style="font-size:13px">
+          <li class="pos">✚ Footwear buyer, retail chain: sales up YoY; "one of their absolute best brand partners."</li>
+          <li class="pos">✚ Regional VP, major sporting goods retailer: comps "significantly exceeded expectations," adding SKUs.</li>
+          <li class="pos">✚ Luxury planning director: BIRK outperforming broader footwear; sell-through "supply-constrained rather than demand-limited"; AUR past $150.</li>
+          <li class="pos">✚ Specialty running exec: "pure pricing power" — medical-grade orthopedic association.</li>
+          <li class="neu">◆ Online distributors: core styles "incredibly steady" but demand "stabilized rather than accelerated"; experimental silhouettes underperformed.</li>
+          <li class="neu">◆ Marketplace planner: sell-through efficiency slightly below expectations on narrow demand breadth — buy core tight, skip speculative fashion.</li>
+          <li class="neg">✖ Bergdorf Goodman: exited the brand on persistent underperformance; HNW shoppers migrating to The Row, Le Monde Béryl, Loeffler Randall.</li>
+          <li class="neg">✖ Sporting goods buyers: new franchises (London, Zurich, low-price EVA) caused localized inventory build-ups and markdowns.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout reveal">
+      <h4>Bernstein's bottom line (and the bar for the stock to re-rate)</h4>
+      <p style="margin:0">"Initial YoY reads still point to waning online brand momentum… investor caution seems justified for now." Rating stays Market-Perform at $50 "till more certainty on brand momentum materializes" — but Solca adds the flip side: <b>any catalyst proving brand re-acceleration would floor the valuation</b> and make guided ~16–23% EPS growth "highly attractive." The entire stock debate compresses into one question: is scarcity hiding strength, or hiding the top?</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHANNELS ============ -->
+<section id="channels">
+  <div class="wrap">
+    <span class="sec-tag">Section 06</span>
+    <h2>Channel strategy — engineered distribution</h2>
+    <p class="sub">FY25 split: <b>B2B 62% / DTC 38%</b>. Both channels are deliberately managed for scarcity — the opposite of the industry's push model.</p>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Revenue by channel, FY21–FY28E</h4>
+        <p class="src">€M, fiscal years ending September. Source: Goldman Sachs model.</p>
+        <div class="chart-wrap"><canvas id="chChannels"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Own-store rollout: the DTC build-out</h4>
+        <p class="src">Owned stores. 47 (Sep-23) → 97 (Sep-25) → 111 (Mar-26) → ~140 FY26E → ~240 FY28E (GS; company: 400+ incl. partner stores). ~50% of new openings in APAC.</p>
+        <div class="chart-wrap"><canvas id="chStores"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid g3">
+      <div class="card reveal"><div class="lbl">B2B (wholesale) — 62%</div><div class="big">~6,000 partners</div><p class="note">Gross margin ~50%, EBITDA margin &gt;30%. Orders placed 5–9 months ahead; &gt;70% of volumes contracted pre-season = exceptional revenue visibility. Only 70–80% of demand filled. ~90% of B2B growth from existing doors. Sell-through +30%+ at key partners in 2Q26.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">DTC — 38%</div><div class="big">GM ~75%</div><p class="note">Own stores + e-commerce. Revenue per pair 2.4× wholesale. ~13M digital members spend ~20% more. New stores: 1.4× sqm productivity, 12–18mo payback, +65% local online traffic halo within 15 days. Physical DTC +60%+ in 2Q26, double-digit same-store sales; online flat-to-negative.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">What's next</div><div class="big">TikTok Shop</div><p class="note">Social commerce launch in preparation; US site replatformed; full-price stores in outlet locations capturing ex-urban demand; mid/upper-funnel marketing investment in the Americas; more distributor buyouts (post-Australia).</p></div>
+    </div>
+
+    <div class="explainer"><span class="ex-tag">The strategic puzzle (Morgan Stanley's "pull → push" question)</span>
+      The scarcity model works because demand exceeds supply. But BIRK is adding ~50% more manufacturing space by FY27 and near-doubling its historical unit growth rate (~5%/yr pre-IPO → ~10%/yr now). MS's question to management: at what point does adding capacity flip the model from <b>pull</b> (retailers begging for stock, &gt;90% full price) to <b>push</b> (BIRK needing to sell ~10% more pairs every year into wholesale to feed its own fixed-cost factories)? Management's answer so far: demand still exceeds supply by 20–30%, volumes run "as fast as management desires," and they have "no desire to push further." Watch full-price realization — it's the canary.
+    </div>
+  </div>
+</section>
+
+<!-- ============ MANUFACTURING ============ -->
+<section id="manufacturing">
+  <div class="wrap">
+    <span class="sec-tag">Section 07</span>
+    <h2>Manufacturing &amp; supply chain — the footprint that is the moat <i>and</i> the bottleneck</h2>
+    <p class="sub">Guggenheim calls production capacity "the single largest limitation to near-term growth." Every pair's journey: Portuguese cork + components (Arouca) → German footbed production and final assembly → world. Click the markers.</p>
+
+    <div id="map-mfg" class="reveal"></div>
+    <p class="src" style="margin-top:8px">Sites per AlphaSense primer, broker notes and company disclosures. Marker size ≈ strategic importance. Cork: ~95% sourced from Portugal. Some boots/lace-ups outsourced to third-party EU partners.</p>
+
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card reveal"><div class="lbl">Görlitz (East Germany)</div><div class="big">+30% footbeds</div><p class="note">Legacy hub. EVA machinery relocated to Pasewalk; freed halls now scaling cork-latex footbed production and sandal final assembly — targeting +30% total footbed capacity by end-FY26.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">Pasewalk (greenfield, 2023)</div><div class="big">~10M pairs</div><p class="note">Molded EVA/PU production; ~10M pairs in FY25. The ramp cost ~150bps of margin at launch — fully absorbed by Q3 FY26, now a tailwind (+30bps in 2Q26).</p></div>
+      <div class="card reveal accent-g"><div class="lbl">Wittichenau (brownfield, FY27)</div><div class="big">€18M + €60M</div><p class="note">78,000 sqm bought out of bankruptcy at €240/sqm (Oct-25) + €60M retrofit. Phased opening early FY27: sandals, clogs, footbeds — directly attacks the clog bottleneck. Meaningful volumes FY28. Cheaper than greenfield = less margin drag.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">Arouca, Portugal</div><div class="big">100→800 staff</div><p class="note">Component/pre-production (leather uppers, stitching, pre-forming) feeding German final assembly; 6,000 sqm; also a raw-material inventory hedge. Extension live FY27.</p></div>
+      <div class="card reveal accent-p"><div class="lbl">Capacity roadmap</div><div class="big">38→52→60M</div><p class="note">38.3M pairs FY25 → ~42.5M FY26E → 52M FY28E → 60M FY30E. Owned manufacturing space: 109k sqm (FY23) → 153k (FY25) → 233k (FY27E), &gt;+50%. Capex €110–130M FY26 (~5% of sales), payback ~2.5 yrs.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">The constraint</div><div class="big">2–2.7×</div><p class="note">Production minutes for a clog vs. a sandal (Boston rivet-suede: 3.5× an Arizona). Closed-toe demand surging into a fixed factory base is why FY26 unit growth is capped ~10% and hero SKUs (Boston, Arizona) stock out in key sizes — confirmed by retail-chain experts.</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="chart-box reveal">
+        <h4>Capacity &amp; volume roadmap (M pairs)</h4>
+        <p class="src">FY25 actual; FY26–FY30 company/GS roadmap.</p>
+        <div class="chart-wrap"><canvas id="chCapacity"></canvas></div>
+      </div>
+      <div class="card reveal">
+        <h4>Why not just outsource to Asia?</h4>
+        <p style="font-size:13.5px">Because the footbed IS the product. Outsourcing would (1) expose the custom machinery and cork-latex process to leakage, (2) break the "Made in Germany" orthopedic-authenticity positioning that supports €110+ price points and full-price sell-through, and (3) sacrifice the quality control that underpins 3.6-pairs-per-customer repeat purchasing. The trade-offs accepted in return: high fixed costs (operating leverage cuts both ways), German wages, EUR cost base (see FX), ~20%+ US tariffs on every pair shipped to its biggest market, and growth capped by construction schedules. It is a luxury-house supply chain selling at accessible prices.</p>
+        <p style="font-size:13.5px;margin-bottom:0"><b>Supply-chain risks flagged:</b> cork concentration (95% Portugal), petroleum-based raw-material and freight inflation (offset by pricing so far), Middle East shipping disruption (€6M revenue lost in 2Q26, €10–12M H2 risk; rerouting via other ports/regions), and counterfeit policing.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FX & TARIFFS ============ -->
+<section id="fx">
+  <div class="wrap">
+    <span class="sec-tag">Section 08</span>
+    <h2>FX &amp; tariffs — the 2026 margin story</h2>
+    <p class="sub">This is what broke the stock in May 2026 — and what bulls say the market is mispricing as structural.</p>
+
+    <div class="explainer"><span class="ex-tag">First principles: BIRK's currency mismatch</span>
+      Birkenstock <b>makes in euros and sells half in dollars</b>. Factories, labor, materials: EUR. Americas: ~52% of revenue, mostly USD. The company reports in EUR. So when EUR/USD rises (dollar weakens) — as it did from ~1.05 to ~1.17 between 2Q25 and 2Q26 — two things happen at once: <b>translational</b> (each dollar of US revenue converts into fewer reported euros: ~630–640bps haircut to 2Q26 reported growth) and <b>transactional</b> (USD revenue vs EUR costs squeezes gross margin: −230bps in 2Q26). Constant-currency growth (+14%) strips the first effect out — which is why every broker leads with ccy numbers.
+    </div>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>2Q26 adjusted gross margin bridge (57.7% → 54.6%)</h4>
+        <p class="src">Source: company via Bernstein conference-call note / UBS. One-off Australia distributor markup reversal (−70bps) excluded from adjusted GM.</p>
+        <div class="chart-wrap"><canvas id="chGmBridge"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>FX + tariff margin headwind fades through FY26</h4>
+        <p class="src">Guided bps impact on margins by quarter. Source: management via GS/Bernstein/UBS.</p>
+        <div class="chart-wrap"><canvas id="chHeadwindFade"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card reveal accent-r"><div class="lbl">Tariff reality</div><div class="big">&gt;20%</div><p class="note">Effective US tariff rate paid on shipments — up from ~10% pre-"Liberation Day", briefly 25%, vs. the 15% EU–US rate agreed Summer 2025. Cost: −90bps on 2Q26 margins.</p></div>
+      <div class="card reveal accent-g"><div class="lbl">Free option</div><div class="big">~€30M</div><p class="note">Potential tariff refund after the Supreme Court struck down IEEPA tariffs — NOT included in guidance (UBS). Refund claims yet to be filed/processed.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">Mitigation</div><div class="big">Pricing</div><p class="note">"Granular and targeted" price increases net of inflation, strong US inventory position (pre-shipped ahead of tariffs), improved capacity absorption. No further FY26 margin impact expected from tariff changes.</p></div>
+    </div>
+
+    <div class="callout reveal">
+      <h4>Below the line: the hidden EPS torpedo</h4>
+      <p style="margin:0">The 2Q26 EPS miss (€0.50 vs €0.59 consensus) was mostly <b>not operational</b>: net finance costs came in at −€34M vs −€17M consensus, including a <b>€0.08/share non-cash devaluation of an embedded derivative in the Senior Notes</b> (UBS), plus a 30.2% tax rate vs 28.3% expected. Ex-items, EPS was roughly in line. Recurring finance costs guided to €18–20M per quarter in H2. This nuance is why UBS kept FY26–28 EPS estimates completely unchanged while the stock fell 13%.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GEOGRAPHY ============ -->
+<section id="geography">
+  <div class="wrap">
+    <span class="sec-tag">Section 09</span>
+    <h2>Geographic footprint — where the growth lives</h2>
+    <p class="sub">FY25 revenue: <b>Americas 52% / EMEA 37% / APAC 11%</b>. The strategic story: a US-driven brand harvesting Europe and just beginning Asia, where it has &lt;1% share. Click the circles — sized by FY25 revenue.</p>
+
+    <div id="map-geo" class="reveal"></div>
+    <p class="src" style="margin-top:8px">Circles sized by FY25 segment revenue (GS model). Plant markers from the Manufacturing section shown for context. Australia: distributor acquired Oct-2025 (direct conversion).</p>
+
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card reveal"><div class="lbl">Americas — 52% (€1,086M FY25)</div><div class="big">+14% ccy</div><p class="note">2Q26: +14% ccy (only +3.8% reported — FX). The profit engine: 33.1% EBITDA margin. Piper Sandler: "no sign of slowing" in the US. Risks: ~20%+ tariffs on every pair, USD translation. David Kahan, President Americas since 2013.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">EMEA — 37% (€785M FY25)</div><div class="big">+11% ccy</div><p class="note">2Q26: +11% ccy, dented ~300bps by the Middle East conflict (€6M lost; €10–12M H2 risk; Strait of Hormuz shipping blocks + weak European sentiment on energy inflation). Underlying European market flat-to-down — BIRK still took share. Highest regional margin (34.8%).</p></div>
+      <div class="card reveal accent-g"><div class="lbl">APAC — 11% (€222M FY25)</div><div class="big">+30% ccy</div><p class="note">The white space: management guides APAC to <b>double in 3 years</b>. Highest ASP and closed-toe penetration of any region; 1774 drove regional ASPs +DD%. Strongest growth: India, China, Japan. China still only ~2% of group sales (MS). ~50% of new store openings land here. Constraint: capacity allocation, not demand.</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="chart-box reveal">
+        <h4>Revenue by region, FY21–FY28E (€M)</h4>
+        <p class="src">Source: Goldman Sachs model. APAC grows from 10% to 16% of mix by FY28E.</p>
+        <div class="chart-wrap"><canvas id="chRegions"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Regional growth rates (ccy, 2Q26)</h4>
+        <p class="src">Constant-currency growth vs reported — the FX wedge, by region.</p>
+        <div class="chart-wrap"><canvas id="chRegionGrowth"></canvas></div>
+      </div>
+    </div>
+
+    <div class="explainer"><span class="ex-tag">The distributor-conversion lever (Australia case study)</span>
+      In smaller markets BIRK historically sold through third-party distributors, who take a markup. Buying them converts that markup into BIRK's own revenue and margin, plus control of the brand. Oct-2025: acquired Birkenstock Australia (AUD 27M base price) — a business with AUD 88.6M TTM revenue, ~60 staff, 2 owned stores, 300+ wholesale accounts. Accounting quirks: a €12M bargain-purchase gain in 1Q26 and a one-off €11M YTD gross-margin drag from reversing the distributor markup on acquired inventory (excluded from adjusted GM). Morgan Stanley flags more conversions as an underappreciated growth lever.
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINANCIALS ============ -->
+<section id="financials">
+  <div class="wrap">
+    <span class="sec-tag">Section 10</span>
+    <h2>Financials — eight years of the model in charts</h2>
+    <p class="sub">FY21–FY25 actuals; FY26–FY28 broker estimates (Goldman Sachs model as primary; cross-broker ranges shown where they diverge). All €M, fiscal years end 30 September. FY20–25 CAGRs: sales 24%, adj. EBITDA 28% (Jefferies).</p>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Revenue &amp; growth</h4>
+        <p class="src">Bars: revenue €M. Line: constant-currency growth %. GS model.</p>
+        <div class="chart-wrap tall"><canvas id="chRevenue"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Margins: gross vs EBITDA</h4>
+        <p class="src">Adjusted. The FY24–26 GM step-down = FX + tariffs + Pasewalk ramp + closed-toe labor mix; CMD target 57–58% GM by FY28. EBITDA floor guided at 30%+.</p>
+        <div class="chart-wrap tall"><canvas id="chMargins"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Adjusted EBITDA &amp; EPS</h4>
+        <p class="src">Bars: adj. EBITDA €M. Line: adj. diluted EPS €. EPS accelerates faster than EBITDA from FY26 — buybacks + falling interest costs.</p>
+        <div class="chart-wrap tall"><canvas id="chEbitdaEps"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Free cash flow &amp; capex</h4>
+        <p class="src">GS model. FCF (CFO − capex). Capex peaks ~5.4% of sales FY26 (Wittichenau retrofit, stores) then normalizes; FCF yield reaches ~8–10% by FY27–28E at the May-26 price.</p>
+        <div class="chart-wrap tall"><canvas id="chFcf"></canvas></div>
+      </div>
+    </div>
+
+    <h3>Quarterly rhythm — seasonality &amp; the FY26 cadence</h3>
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Quarterly revenue &amp; ccy growth, FY25–FY26</h4>
+        <p class="src">3Q (Apr–Jun, peak sandal season) is the biggest quarter. 3Q–4Q26 = GS estimates. Note the reported-vs-ccy gap = FX.</p>
+        <div class="chart-wrap"><canvas id="chQuarterly"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>Quarterly margins: the 2Q26 dip</h4>
+        <p class="src">Adj. gross margin and adj. EBITDA margin by quarter. The 2Q26 trough (GM 54.6%) is guided to recover as FX/tariff headwinds fade.</p>
+        <div class="chart-wrap"><canvas id="chQtrMargins"></canvas></div>
+      </div>
+    </div>
+
+    <h3>Where the four broker models disagree</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>FY26E / FY27E / FY28E</th><th class="num">Goldman (Buy, $52.50)</th><th class="num">UBS (Buy, $77)</th><th class="num">Bernstein (MP, $50)</th><th class="num">Morgan Stanley (EW, $47)</th></tr>
+      <tr><td>Revenue €M</td><td class="num">2,357 / 2,719 / 3,093</td><td class="num">2,339 / 2,676 / 3,048</td><td class="num">2,337 / 2,639 / 2,982</td><td class="num">2,325 / 2,572 / 2,846</td></tr>
+      <tr><td>Adj. EBITDA €M</td><td class="num">720 / 838 / 970</td><td class="num">715 / 844 / 971</td><td class="num">707 / 810 / 916</td><td class="num">698 / 776 / 862</td></tr>
+      <tr><td>Adj. EBITDA margin</td><td class="num">30.5 / 30.8 / 31.4%</td><td class="num">30.6 / 31.5 / 31.9%</td><td class="num">30.3 / 30.7 / 30.7%</td><td class="num">30.0 / 30.2 / 30.3%</td></tr>
+      <tr><td>Adj. diluted EPS €</td><td class="num">2.09 / 2.49 / 2.90</td><td class="num">2.05 / 2.50 / 2.95</td><td class="num">2.01 / 2.49 / 3.03</td><td class="num">1.85 / 2.09 / 2.34</td></tr>
+      <tr><td>Net debt / EBITDA FY28E</td><td class="num">0.35× (lease-adj)</td><td class="num">0.10×</td><td class="num">net cash −0.76×</td><td class="num">net cash −0.30×</td></tr>
+    </table></div>
+    <p class="note" style="margin-top:8px">Morgan Stanley is the consistent low outlier (slower top line ~11%/yr, 30% tax rate, no further buybacks modeled); Goldman the high. Bernstein paradox: lowest FY27 revenue but highest FY28 EPS — aggressive debt paydown slashes interest cost. The spread between MS and GS FY28 EPS (€2.34 vs €2.90) is essentially the whole bull-bear gap in earnings form. FY26 company guidance: revenue +13–15% ccy (€2.30–2.35B), GM 57–57.5%, EBITDA margin 30–30.5%, EPS €1.90–2.05, capex €110–130M — all four brokers sit inside it.</p>
+
+    <h3>Balance sheet &amp; leverage</h3>
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Deleveraging path: 6× → net cash</h4>
+        <p class="src">Net debt / adj. EBITDA. &gt;6.0× at L Catterton buyout (Apr-21) → 1.5× Sep-25 (1.2× ex-buybacks) → ~0.1–0.35× FY28E (GS/UBS); Bernstein/MS model net cash. Long-term ambition: zero net debt.</p>
+        <div class="chart-wrap"><canvas id="chLeverage"></canvas></div>
+      </div>
+      <div class="card reveal">
+        <h4>Debt stack (post May-2024 refinancing)</h4>
+        <table style="font-size:13px">
+          <tr><th>Instrument</th><th class="num">Balance</th><th class="num">Rate</th></tr>
+          <tr><td>2029 Senior Notes</td><td class="num">€428.5M</td><td class="num">5.25%</td></tr>
+          <tr><td>EUR Term Loan B</td><td class="num">€375.0M</td><td class="num">6.25%</td></tr>
+          <tr><td>Vendor Note</td><td class="num">€221.4M</td><td class="num">4.37%</td></tr>
+          <tr><td>USD Term Loan B</td><td class="num">€103.7M</td><td class="num">8.6%</td></tr>
+          <tr><td>RCF (€225M, Feb-2029)</td><td class="num">€210M undrawn</td><td class="num">—</td></tr>
+        </table>
+        <p class="note" style="margin-top:10px">Plus a €302M Tax Receivable Agreement liability owed to pre-IPO shareholders, amortizing ~€36M/yr. Net debt €997M (Sep-25) → €1,160M (Mar-26, seasonal + buyback). Inventory +21% y/y in 2Q26 — looks scary but is FX- and tariff-inflated plus deliberate pre-production of uppers; constant-currency inventory/sales only 36%→37%.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2Q26 ============ -->
+<section id="q2">
+  <div class="wrap">
+    <span class="sec-tag">Section 11</span>
+    <h2>2Q26 deep dive — anatomy of an "FX miss"</h2>
+    <p class="sub">Reported May 13, 2026 (quarter ended March 2026). The stock fell ~13% to $33.07 — a 52-week low — on a print every bull broker called operationally fine. Here's exactly what happened.</p>
+
+    <div class="grid g4">
+      <div class="card reveal"><div class="lbl">Revenue</div><div class="big">€618M</div><p class="note">+7.7% reported / <b>+14.0% ccy</b> vs consensus +14.5% ccy (€620M). A ~640bps FX translation haircut.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">Adj. gross margin</div><div class="big">54.6%</div><p class="note">−310bps y/y: FX −230, tariffs −90, mix −30, absorption +30, price +10. Ex-FX/tariffs: +10bps.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">Adj. EBITDA</div><div class="big">€198M</div><p class="note">32.1% margin (−270bps) vs €200M consensus. Ex-FX: EBITDA +13% y/y.</p></div>
+      <div class="card reveal accent-r"><div class="lbl">Adj. EPS</div><div class="big">€0.50</div><p class="note">vs €0.59 consensus — but ~€0.08 was a non-cash derivative mark in finance costs + higher tax. Operationally ≈ in line.</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card reveal">
+        <h4>What was good</h4>
+        <ul style="font-size:13.5px">
+          <li>Double-digit ccy growth in <b>every region</b>: Americas +14%, EMEA +11%, APAC +30%.</li>
+          <li>DTC beat (+12% ccy vs +9% expected); physical retail +60%+; same-store sales +DD%, accelerating from HSD% in 1Q.</li>
+          <li>B2B sell-through +30%+ at key partners; &gt;90% full-price realization reconfirmed.</li>
+          <li>FY26 guidance fully reiterated despite Middle East, oil, tariffs and FX.</li>
+          <li>SG&amp;A flat at 27.7% of sales; G&amp;A leveraged 30bps.</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <h4>What bothered the bears</h4>
+        <ul style="font-size:13.5px">
+          <li>ccy growth +14.0% vs consensus +14.5–15% — a small but real top-line miss.</li>
+          <li><b>B2B decelerated</b> sequentially (+18% → +15% ccy) despite easier comps; B2B is 62% of the business.</li>
+          <li>EMEA missed by ~190bps (Middle East −300bps regional; underlying Europe flat-to-down).</li>
+          <li>Online DTC still pressured — masked by physical retail.</li>
+          <li>H2 skews to DTC + EMEA = lowest-visibility channel in the weakest consumer region; consensus FY26 ccy (+15.1%) sat <i>above</i> the guidance top end.</li>
+          <li>Bernstein: "no acceleration, with slight deceleration risk… not good enough" to re-rate the multiple.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Broker scorecards after the print</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>Broker</th><th>Rating</th><th>PT change</th><th>One-line take</th></tr>
+      <tr><td>UBS (Sole)</td><td><span class="pill buy">Buy</span></td><td class="num">$77 (unch.)</td><td>"Slightly negative catalyst, not a thesis changer." 13% sales / 16% EPS 5-yr CAGRs warrant 23x P/E vs ~13x.</td></tr>
+      <tr><td>BTIG</td><td><span class="pill buy">Buy</span></td><td class="num">$65 → $60</td><td>"Rare retail compounder"; demand healthy despite Middle East macro.</td></tr>
+      <tr><td>Goldman Sachs</td><td><span class="pill buy">Buy</span></td><td class="num">$52 → $52.50</td><td>"+14% ccy shows resilience"; supply-constrained, not demand-constrained; 14x P/E vs peers 19x.</td></tr>
+      <tr><td>Seaport (upgraded Apr-26)</td><td><span class="pill buy">Buy</span></td><td class="num">$52</td><td>Spring demand improved; scarcity management intact.</td></tr>
+      <tr><td>Jefferies (Konik)</td><td><span class="pill buy">Buy</span></td><td class="num">$60 → $50</td><td>"Lost in Translation as FX Bites" — cut multiple 13x→11x EV/EBITDA; fundamentals solid, sentiment hit.</td></tr>
+      <tr><td>Piper Sandler</td><td><span class="pill buy">OW</span></td><td class="num">$55 → $50</td><td>Transitional headwinds; "no sign of slowing" in the US.</td></tr>
+      <tr><td>Bernstein (Solca)</td><td><span class="pill hold">Mkt-Perform</span></td><td class="num">$50 (unch.)</td><td>Results "unlikely to reduce doubts saddling the multiple"; needs definitive brand re-acceleration.</td></tr>
+      <tr><td>Evercore ISI</td><td><span class="pill buy">Outperform</span></td><td class="num">$54 → $48</td><td>"Highly mispriced at 8.0x EV/EBITDA vs mid-teens ccy growth" — but no P&amp;L cushion.</td></tr>
+      <tr><td>Morgan Stanley</td><td><span class="pill hold">Equal-weight</span></td><td class="num">$47 (unch.)</td><td>"Essentially in line"; miss explained by Middle East (~1% of sales); minor estimate trims.</td></tr>
+      <tr><td>Deutsche Bank</td><td><span class="pill buy">Buy</span></td><td class="num">$48 → $41</td><td>DTC store growth + SSS acceleration underappreciated; compelling risk/reward.</td></tr>
+    </table></div>
+    <p class="note" style="margin-top:8px">Median PT ≈ $50 vs $33.07 post-print close — ~50% implied upside on sell-side numbers. Bernstein on the −13% reaction: "market appears demanding and reactive… suggesting dominant hedge-fund action for the quarter." Eight days later management answered with the $250M ASR.</p>
+  </div>
+</section>
+
+<!-- ============ VALUATION ============ -->
+<section id="valuation">
+  <div class="wrap">
+    <span class="sec-tag">Section 12</span>
+    <h2>Valuation — de-rated from luxury to "footwear out of favor"</h2>
+    <p class="sub">The multiple has halved since IPO. At the May-2026 lows BIRK traded at ~8x FY27 EV/EBITDA and ~13x FY27 P/E — its cheapest ever — against guided mid-teens growth. The question is whether that's a gift or a verdict.</p>
+
+    <div class="grid g2">
+      <div class="chart-box reveal">
+        <h4>Sell-side price targets vs. price (Jun-2026)</h4>
+        <p class="src">PTs as of latest notes in folder. Price reference: $43.41 (Jun 3, Jefferies note). Median PT ≈ $50.</p>
+        <div class="chart-wrap tall"><canvas id="chPTs"></canvas></div>
+      </div>
+      <div class="chart-box reveal">
+        <h4>P/E vs growth: BIRK against its peer set</h4>
+        <p class="src">NTM/FY26 P/E multiples cited in the notes. BIRK ~13–16x vs footwear/lifestyle peer average ~21x (GS basket) and MS lifestyle-brand set at 24.2x; luxury footwear historically ~20x (Bernstein).</p>
+        <div class="chart-wrap tall"><canvas id="chPeerPE"></canvas></div>
+      </div>
+    </div>
+
+    <h3>How each broker gets to its number</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>Broker</th><th>PT</th><th>Method</th><th>Key assumptions</th></tr>
+      <tr><td>UBS</td><td class="num"><b>$77</b></td><td>~23x FY28 EPS (€2.95) at 1.16 EUR/USD; DCF cross-check (WACC 11.3%)</td><td>13% 5-yr sales CAGR, 16% EPS CAGR, EBITDA margin → 32% by FY30. Bull $98 (25x on €3.40) / Bear $18 (13.5x on €1.15 — margin collapse scenario). Reverse DCF says market prices low-teens growth and 22–26% EBIT margins — below UBS in both.</td></tr>
+      <tr><td>BTIG</td><td class="num"><b>$60</b></td><td>20x P/E + 12x EV/EBITDA on CY27</td><td>"Rare retail compounder."</td></tr>
+      <tr><td>Goldman Sachs</td><td class="num"><b>$52.50</b></td><td>DCF: 9.5% WACC, 2.5% terminal growth</td><td>FY26–28 EPS CAGR 17%; revenue above consensus on EMEA/APAC; at PT = 20.8x CY26 P/E — i.e., simply re-rating to today's peer multiple.</td></tr>
+      <tr><td>Seaport</td><td class="num"><b>$52</b></td><td>20x cash-adj P/E FY27/28</td><td>Upgraded April 2026 on improving spring demand.</td></tr>
+      <tr><td>Jefferies</td><td class="num"><b>$50</b></td><td>~11x FY27 EV/EBITDA (cut from 13x)</td><td>Scenarios: Bull $90 / Base $50 / Bear $35. Notes ~8x F27 EBITDA = material discount to history and premium-footwear peers.</td></tr>
+      <tr><td>Bernstein</td><td class="num"><b>$50</b></td><td>1.3x relative P/E vs MSCI Europe ≈ 15.5x NTM+1</td><td>Market-Perform: the multiple is fair for a brand whose momentum is unproven; would re-rate on evidence of re-acceleration.</td></tr>
+      <tr><td>Piper Sandler</td><td class="num"><b>$50</b></td><td>12x FY27 EV/EBITDA</td><td>—</td></tr>
+      <tr><td>Evercore ISI</td><td class="num"><b>$48</b></td><td>10x FY27 EV/EBITDA (cut from 11x)</td><td>"Highly mispriced" but concedes zero P&amp;L cushion if anything else goes wrong.</td></tr>
+      <tr><td>Morgan Stanley</td><td class="num"><b>$47</b></td><td>DCF: 8.97% WACC, 2.8% TG</td><td>EW. Scenario EBIT margins: bear 20.8% / base 24.3% / bull 26.8%. Lowest estimates on the Street (FY28 EPS €2.34).</td></tr>
+      <tr><td>Deutsche Bank</td><td class="num"><b>$41</b></td><td>11.5x 2026 adj EBITDA (cut from 13x)</td><td>Still Buy-rated despite lowest PT.</td></tr>
+    </table></div>
+
+    <div class="explainer"><span class="ex-tag">First principles: what the multiple is really arguing about</span>
+      A P/E multiple is a price on <i>confidence in future earnings</i>. Peers with proven durable growth (On, Deckers in their primes) earn ~20–24x; broken fashion brands (Crocs today) get ~8–10x. BIRK guides 13–15% revenue growth with 30%+ margins — numbers that "deserve" 20x+ — but trades at ~13–16x because the market doubts the growth survives the fashion cycle. That's why Bernstein frames everything around brand momentum: <b>if the demand signals re-accelerate, the same EPS line is suddenly worth 40–50% more; if they roll over, the Crocs multiple (and UBS's $18 bear case) is the floor that matters.</b> The stock is a referendum on demand durability, not on this year's numbers.
+    </div>
+  </div>
+</section>
+
+<!-- ============ CAPITAL RETURN ============ -->
+<section id="capital">
+  <div class="wrap">
+    <span class="sec-tag">Section 13</span>
+    <h2>Capital return — the $250M statement trade</h2>
+    <p class="sub">On May 20, 2026 — one week after the stock made post-IPO lows — Birkenstock announced a <b>$250M accelerated share repurchase</b> (vs the $200M originally planned), covering more than 10% of the free float.</p>
+
+    <div class="grid g4">
+      <div class="card reveal"><div class="lbl">Size</div><div class="big">$250M</div><p class="note">Upfront payment May 21 to Goldman Sachs International; ~6.0M shares (~80%) delivered immediately at the $33.21 reference; final settlement before June 30, 2026.</p></div>
+      <div class="card reveal accent-b"><div class="lbl">Why now</div><div class="big">&gt;10% float</div><p class="note">Originally meant to pair with an L Catterton stake sale that never came in 2026. CEO Reichert: "strong disconnect" between price and fundamentals; buybacks "the most attractive use of capital in the current market backdrop."</p></div>
+      <div class="card reveal accent-g"><div class="lbl">Market verdict</div><div class="big">+25%</div><p class="note">Stock rallied ~25%+ from May 20 to early June vs XRT +2% (Guggenheim) — from $33.21 to $43.41 by Jun 3.</p></div>
+      <div class="card reveal accent-a"><div class="lbl">EPS effect</div><div class="big">+€0.08</div><p class="note">GS raised FY27E EPS €2.41→€2.49, FY28E €2.82→€2.90; share count 186.5M (FY25) → 177.1M (FY27E).</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card reveal">
+        <h4>The capital allocation framework</h4>
+        <ol style="font-size:13.5px">
+          <li><b>Organic growth first</b> — capex €110–130M FY26 (~5% of sales: Wittichenau retrofit, Görlitz expansion, ~40 new stores), normalizing to ~3–4% after.</li>
+          <li><b>Deleverage second</b> — net leverage 1.5x (Sep-25) heading to ~0.1–0.35x by FY28E (GS/UBS), with Bernstein and MS modeling outright net cash; stated long-term desire for zero net debt.</li>
+          <li><b>Opportunistic buybacks third</b> — €176M repurchased in FY25 (at €44.91 avg), $250M ASR in FY26 (at ~€28.6 — much better price). No dividend modeled by any broker through FY28.</li>
+        </ol>
+        <p class="note">FCF builds from €256M (FY25) to ~€491M (FY28E, GS) — at the May lows that was a 8–10% forward FCF yield, the bulls' "limited downside" anchor (UBS).</p>
+      </div>
+      <div class="card reveal">
+        <h4>The L Catterton overhang — the other side of the ledger</h4>
+        <p style="font-size:13.5px">L Catterton (the LVMH-backed PE firm that bought BIRK in 2021) still owns <b>62.4%</b> — 114.7M shares it must eventually sell. Every few quarters the market braces for a secondary block trade, which caps rallies (Bernstein, HSBC both flag it as a persistent technical). The ASR partially offsets this: shrinking the float into a future sponsor sell-down. Governance footnote: BIRK is a "controlled company" — L Catterton designates the board majority, and two material weaknesses in internal controls (IT general controls, transactional controls) remain open as of FY25. Neither affects the P&amp;L today; both belong on the risk ledger.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BULL VS BEAR ============ -->
+<section id="bullbear">
+  <div class="wrap">
+    <span class="sec-tag">Section 14</span>
+    <h2>Bull vs Bear — the complete scorecard</h2>
+    <p class="sub">Synthesized from the AlphaSense Bull-Bear compendium, all eight 2Q26 notes, the Bernstein brand study and ~20 expert channel checks.</p>
+
+    <div class="bb-grid">
+      <div class="bb-col bb-bull reveal">
+        <h3>🐂 The Bull Case</h3>
+        <ul>
+          <li><b>Demand exceeds supply by 20–30%.</b> Wholesale is deliberately under-filled; sell-through +30%+; &gt;90% full price; hero SKUs stock out. Growth is a factory schedule, not a forecast — visibility most brands would kill for.</li>
+          <li><b>Every region double-digit.</b> 2Q26 ccy: Americas +14%, EMEA +11% (ex-war ~14%), APAC +30%. No region is broken.</li>
+          <li><b>The misses are exogenous and fading.</b> FX (−230bps GM) and tariffs (−90bps) peak in 1H26 → ~−50bps by 4Q. Ex-FX/tariffs, margins EXPANDED. A €30M tariff refund isn't even in guidance.</li>
+          <li><b>Repeat-purchase staple, not a fad.</b> 3.6 pairs per customer and rising; 86% buy for comfort; 80% of the line is seasonless carryover product; the Big 5 are 40–60 years old — this brand has survived every fashion cycle since the 1960s.</li>
+          <li><b>Multiple levers untouched:</b> APAC doubling (China = 2% of sales), closed-toe → year-round brand, 240–400 stores, TikTok Shop, distributor buyouts, orthopedics/professional, 1774 halo.</li>
+          <li><b>Balance sheet inflecting:</b> net cash possible by FY28–29; $250M ASR retiring &gt;10% of float at trough prices; 8–10% forward FCF yield at the lows.</li>
+          <li><b>Valuation:</b> ~8x FY27 EV/EBITDA / ~13x P/E for mid-teens growth + 30%+ margins. GS: simply re-rating to today's peer average ≈ +58%. UBS: deserves 23x ⇒ $77.</li>
+        </ul>
+      </div>
+      <div class="bb-col bb-bear reveal">
+        <h3>🐻 The Bear Case</h3>
+        <ul>
+          <li><b>The heat is leaking out.</b> Google + Baidu search interest decelerating; Boston searches −23% over holiday; web engagement underperforming peers; demand "stabilized rather than accelerated" (channel checks). Scarcity means revenue is the LAST place a downturn shows up.</li>
+          <li><b>B2B outgrowing DTC is the classic cooling tell</b> — and B2B decelerated sequentially (+18%→+15%) on easier comps. ~2.4 wholesale pairs needed to replace 1 DTC pair = quiet AUR/margin dilution.</li>
+          <li><b>Concentration:</b> ~75% of revenue from five decades-old silhouettes; new franchises (London, Zurich, EVA, winter launches) underperforming with markdowns; Bergdorf exited; luxury credibility capped ("no Jimmy Choo" — Bernstein).</li>
+          <li><b>Capacity flip risk:</b> +50% manufacturing space by FY27 + high fixed costs. If demand cools as supply arrives, pull becomes push, full-price realization cracks, and the scarcity moat unwinds exactly when leverage on fixed costs reverses.</li>
+          <li><b>No P&amp;L cushion (Evercore):</b> GM already reset from 62% to 57%; FX, tariffs, Middle East, oil, German wages — any new shock lands straight on EPS. Consensus FY26 ccy growth sits above the guidance top end.</li>
+          <li><b>Structural overhangs:</b> 62.4% L Catterton stake to be distributed; controlled-company governance; two open material weaknesses; no dividend.</li>
+          <li><b>If momentum stalls, the comp is Crocs at 8–10x</b> — UBS's own bear case is $18 (margin fade + 13.5x on €1.15 EPS). Footwear downside when a brand goes cold is "significant" (Bernstein).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>The six debates that decide the stock</h3>
+    <div class="grid g3">
+      <div class="card reveal"><div class="lbl">Debate 1</div><b>Is brand momentum re-accelerating?</b><p class="note">Watch: Google/Baidu trends each spring, Instagram/TikTok, sell-through rates. Bulls have field checks; bears have the broad data. Verdict pending — this IS the stock.</p></div>
+      <div class="card reveal"><div class="lbl">Debate 2</div><b>Will full-price hold as capacity doubles?</b><p class="note">Watch: full-price realization (&gt;90%), markdown chatter at partners, the pull→push line. First crack would be thesis-changing.</p></div>
+      <div class="card reveal"><div class="lbl">Debate 3</div><b>Can GM get back toward 60%?</b><p class="note">Watch: FX/tariff fade in 2H26, Wittichenau drag in FY27, closed-toe labor mix. CMD says 57–58% by FY28; bears say sub-60% is the new normal.</p></div>
+      <div class="card reveal"><div class="lbl">Debate 4</div><b>Is APAC real?</b><p class="note">Management says doubles in 3 years; it's 11% of sales and capacity-rationed. China at 2% of sales is either the biggest option or evidence of mass-brand limits in a value-conscious market (MS question #6).</p></div>
+      <div class="card reveal"><div class="lbl">Debate 5</div><b>DTC: stalled or shifting?</b><p class="note">DTC mix fell 40%→38% since IPO. Industry-wide channel shift (Nike/Adidas/Deckers say yes) or BIRK-specific online weakness? Watch online DTC growth vs. peers' recovery.</p></div>
+      <div class="card reveal"><div class="lbl">Debate 6</div><b>When does L Catterton sell?</b><p class="note">62.4% must come to market eventually. A well-absorbed secondary would remove the cap on the multiple; a forced one at lows would confirm the bears' technical thesis.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RISKS ============ -->
+<section id="risks">
+  <div class="wrap">
+    <span class="sec-tag">Section 15</span>
+    <h2>Key risks — ranked</h2>
+    <p class="sub">Severity reflects potential impact × probability as discussed across the notes.</p>
+
+    <div class="risk reveal"><div class="sev hi"><span>●</span>HIGH</div><div><b>Brand momentum / fashion cycle turn</b><p>The existential one. Search interest decelerating across Google and Baidu; demand concentrated in five old silhouettes; new franchises underperforming. If the zeitgeist moves on, scarcity delays — but cannot prevent — the revenue impact, and the multiple goes to Crocs-level first. UBS bear case: $18.</p></div></div>
+    <div class="risk reveal"><div class="sev hi"><span>●</span>HIGH</div><div><b>FX — EUR cost base vs ~50% USD revenue</b><p>EUR/USD 1.05→1.17 cost ~640bps of reported growth and 230bps of GM in 2Q26 alone, plus derivative marks in finance costs. ~350bps FY26 revenue headwind guided. Largely unhedged structurally — it's a permanent feature of German manufacturing, not a transitory item.</p></div></div>
+    <div class="risk reveal"><div class="sev hi"><span>●</span>HIGH</div><div><b>Capacity expansion into a demand slowdown</b><p>+50% manufacturing sqm by FY27 with high fixed costs and limited leeway to cut production (MS Q9). If demand softens as Wittichenau ramps, under-absorption hits GM while the push-model risk hits brand equity — a double whammy.</p></div></div>
+    <div class="risk reveal"><div class="sev med"><span>●</span>MED</div><div><b>US tariffs (&gt;20% effective rate)</b><p>−90bps in 2Q26, fading to −50bps by 4Q; pricing offsets so far. Risks both ways: escalation hurts; the un-guided €30M IEEPA refund helps. Mitigation limited — production cannot leave Germany without destroying the moat.</p></div></div>
+    <div class="risk reveal"><div class="sev med"><span>●</span>MED</div><div><b>L Catterton overhang (62.4%)</b><p>Recurring secondary block-trade risk caps the multiple; controlled-company governance; TRA payments (€302M liability) flow to pre-IPO holders.</p></div></div>
+    <div class="risk reveal"><div class="sev med"><span>●</span>MED</div><div><b>European consumer &amp; geopolitics</b><p>Middle East conflict: €6M lost in 2Q26, €10–12M H2 risk (shipping + sentiment); underlying European market flat-to-down; energy inflation squeezing the EMEA consumer — 37% of revenue and H2-weighted.</p></div></div>
+    <div class="risk reveal"><div class="sev med"><span>●</span>MED</div><div><b>Input concentration: cork ~95% from Portugal</b><p>Cork, natural latex, leather all single-region or commodity-exposed; petroleum-based EVA/PU and freight track oil. Arouca raw-material inventories are the hedge; pricing has covered inflation so far.</p></div></div>
+    <div class="risk reveal"><div class="sev lo"><span>●</span>LOW</div><div><b>Internal controls &amp; governance hygiene</b><p>Two material weaknesses open (ITGCs, transactional controls); TRA weakness remediated FY25. Foreign-private-issuer + controlled-company exemptions reduce board independence requirements.</p></div></div>
+    <div class="risk reveal"><div class="sev lo"><span>●</span>LOW</div><div><b>Counterfeits / copycats / channel pollution</b><p>Fast-fashion lookalikes and marketplace counterfeits dilute the visual brand at the margin; BIRK polices aggressively (pulled product from Amazon). The real footbed remains hard to replicate.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section id="sources" style="border-bottom:none">
+  <div class="wrap">
+    <span class="sec-tag">Appendix</span>
+    <h2>Sources &amp; coverage map</h2>
+    <p class="sub">Everything in this dashboard is sourced from the documents below (plus limited public-knowledge geocoding for the maps). Figures are broker estimates and company disclosures as relayed by these notes — not original filings. Nothing here is investment advice.</p>
+    <div class="grid g2" style="font-size:13px">
+      <div class="card">
+        <h4>Primary documents (this research folder)</h4>
+        <ul>
+          <li>AlphaSense Company Primer — 11 Jun 2026 (37pp synthesis)</li>
+          <li>AlphaSense Bull-Bear Debates — 11 Jun 2026 (incl. ~20 expert calls)</li>
+          <li>Bernstein, "Brand momentum remains the question" — 5 May 2026 (Solca)</li>
+          <li>2Q26 first takes &amp; reviews — Goldman Sachs (×2), Morgan Stanley, Jefferies (×2), UBS, Bernstein (×2) — 13–14 May 2026</li>
+          <li>Goldman Sachs, "Accelerated share buyback signals management confidence" — 21 May 2026</li>
+          <li>UBS, "Conviction in LT Growth Outlook Unchanged" — 13 May 2026</li>
+          <li>Jefferies management meeting / Spring-27 showroom tour — 3 Jun 2026</li>
+          <li>Morgan Stanley, "10 Questions for Management" — 13 Feb 2026</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Financial models (Excel)</h4>
+        <ul>
+          <li>Goldman Sachs model — 26 May 2026 (primary P&amp;L/segment source)</li>
+          <li>Bernstein model — 13 May 2026</li>
+          <li>UBS model — 14 May 2026</li>
+          <li>Morgan Stanley model — 14 May 2026</li>
+        </ul>
+        <h4>Known gaps</h4>
+        <ul>
+          <li>Employee totals, explicit TAM beyond UBS's $56B casual/outdoor figure, and China store counts are not in the folder.</li>
+          <li>Plant coordinates and minor sites (St. Katharinen, Steinau components) supplemented from public knowledge; primer covers Görlitz, Pasewalk, Wittichenau, Arouca.</li>
+          <li>HSBC terminated coverage Mar-2026 (final: Buy, $54).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--cork)">BIRK US — First Principles Research Dashboard</b> · Compiled 11 June 2026 · Built from 16 broker documents + 4 financial models · For research/education only — not investment advice. Figures are third-party estimates; verify against company filings before relying on them.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+/* ---------- THEME ---------- */
+const C = {cork:'#d4a373',corkB:'#e8b985',blue:'#5b8def',green:'#4ade80',red:'#f87171',amber:'#fbbf24',purple:'#a78bfa',muted:'#9aa3b8',grid:'rgba(38,46,66,.6)'};
+Chart.defaults.color = C.muted;
+Chart.defaults.font.family = "'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.size = 11.5;
+Chart.defaults.borderColor = C.grid;
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.boxHeight = 12;
+const FY = ['FY21','FY22','FY23','FY24','FY25','FY26E','FY27E','FY28E'];
+const gridOpt = {grid:{color:C.grid}};
+function mk(id,cfg){const el=document.getElementById(id);if(el)new Chart(el,cfg);}
+
+/* ---------- TRADINGVIEW ---------- */
+new TradingView.widget({container_id:'tv_chart',symbol:'NYSE:BIRK',interval:'D',range:'12M',theme:'dark',style:'1',locale:'en',toolbar_bg:'#161b27',hide_top_toolbar:false,hide_legend:false,allow_symbol_change:false,autosize:true,backgroundColor:'#11151f'});
+
+/* ---------- COUNTERS ---------- */
+const fmtN=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const counterObs=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;counterObs.unobserve(e.target);
+  const el=e.target,target=parseFloat(el.dataset.count),dec=parseInt(el.dataset.decimals||'0'),pre=el.dataset.prefix||'',suf=el.dataset.suffix||'';
+  const t0=performance.now(),dur=1400;
+  (function tick(t){const p=Math.min((t-t0)/dur,1),ease=1-Math.pow(1-p,3);
+    el.innerHTML=pre+fmtN(target*ease,dec)+suf;
+    if(p<1)requestAnimationFrame(tick);})(t0);
+})},{threshold:.4});
+document.querySelectorAll('.counters .val').forEach(el=>counterObs.observe(el));
+
+/* ---------- SCROLL REVEAL ---------- */
+const revObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');revObs.unobserve(e.target);}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>revObs.observe(el));
+
+/* ---------- NAV ACTIVE STATE ---------- */
+const navLinks=[...document.querySelectorAll('#topnav a')];
+const secObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
+}})},{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('section[id],header[id]').forEach(s=>secObs.observe(s));
+
+/* ---------- CHARTS ---------- */
+/* Units vs ASP */
+mk('chUnitsASP',{type:'bar',data:{labels:['FY21','FY22','FY23','FY24','FY25','FY26E'],datasets:[
+  {label:'Pairs sold (M)',data:[28.2,30.7,33.1,35.0,38.3,42.5],backgroundColor:'rgba(212,163,115,.75)',borderRadius:5,yAxisID:'y'},
+  {label:'Group ASP (€)',data:[34.1,40.5,45.1,51.6,54.6,55.4],type:'line',borderColor:C.blue,backgroundColor:C.blue,yAxisID:'y1',tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,title:{display:true,text:'M pairs'}},y1:{position:'right',grid:{display:false},title:{display:true,text:'€/pair'}}},
+  plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Closed-toe mix */
+mk('chClosedToe',{type:'line',data:{labels:['FY19','FY22','FY23','FY24','FY25','FY26E'],datasets:[
+  {label:'Closed-toe % of sales',data:[11,20,25,33,38,40],borderColor:C.cork,backgroundColor:'rgba(212,163,115,.18)',fill:true,tension:.35,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:0,max:50,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+'% of sales'}}}}});
+
+/* P&L anatomy doughnut */
+mk('chPnlAnatomy',{type:'doughnut',data:{labels:['Cost of goods (materials, German labor, tariffs, D&A) ~41%','SG&A (stores, marketing, logistics, G&A) ~27%','Adj. EBITDA ~32%'],datasets:[{data:[40.9,27.3,31.8],backgroundColor:['rgba(248,113,113,.7)','rgba(251,191,36,.7)','rgba(74,222,128,.75)'],borderColor:'#161b27',borderWidth:3}]},
+  options:{maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.parsed+'% of revenue'}}}}});
+
+/* Channel economics */
+mk('chChannelEcon',{type:'bar',data:{labels:['Gross margin %','Adj. EBITDA margin %','Revenue per pair (indexed)'],datasets:[
+  {label:'B2B (wholesale)',data:[50,31,100],backgroundColor:'rgba(91,141,239,.7)',borderRadius:5},
+  {label:'DTC (own stores + online)',data:[75,28,240],backgroundColor:'rgba(212,163,115,.75)',borderRadius:5}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+(c.dataIndex<2?'%':' (B2B=100)')}}}}});
+
+/* Channels stacked */
+mk('chChannels',{type:'bar',data:{labels:FY,datasets:[
+  {label:'B2B',data:[633.9,772.9,888.0,1083.7,1297.9,1475.0,1717.6,1950.6],backgroundColor:'rgba(91,141,239,.7)',borderRadius:4},
+  {label:'DTC',data:[326.2,466.7,598.7,718.5,794.8,875.9,995.5,1136.2],backgroundColor:'rgba(212,163,115,.75)',borderRadius:4},
+  {label:'DTC % of mix',data:[33.9,37.5,40.1,39.8,37.9,37.2,36.6,36.7],type:'line',yAxisID:'y1',borderColor:C.green,backgroundColor:C.green,tension:.3,pointRadius:3}]},
+  options:{maintainAspectRatio:false,scales:{x:{stacked:true},y:{...gridOpt,stacked:true,title:{display:true,text:'€M'}},y1:{position:'right',grid:{display:false},min:25,max:45,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Stores */
+mk('chStores',{type:'bar',data:{labels:['Sep-23 (IPO)','Sep-24','Sep-25','Mar-26','FY26E target','FY28E (GS)'],datasets:[
+  {label:'Owned stores',data:[47,67,97,111,140,240],backgroundColor:['rgba(212,163,115,.45)','rgba(212,163,115,.55)','rgba(212,163,115,.7)','rgba(212,163,115,.85)','rgba(91,141,239,.6)','rgba(91,141,239,.8)'],borderRadius:5}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt}},plugins:{legend:{display:false},tooltip:{callbacks:{footer:i=>i[0].dataIndex===1?'Sep-24 interpolated':''}}}}});
+
+/* Capacity roadmap */
+mk('chCapacity',{type:'line',data:{labels:['FY25','FY26E','FY27E','FY28E','FY29E','FY30E'],datasets:[
+  {label:'Pairs sold/produced (M)',data:[38.3,42.5,47,52,56,60],borderColor:C.cork,backgroundColor:'rgba(212,163,115,.15)',fill:true,tension:.3,pointRadius:4},
+  {label:'Capacity milestones',data:[null,42.5,null,52,null,60],type:'scatter',pointRadius:7,pointStyle:'rectRot',backgroundColor:C.green,borderColor:C.green}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:30,title:{display:true,text:'M pairs'}}},plugins:{tooltip:{callbacks:{footer:i=>['Görlitz +30% footbeds (FY26)','Wittichenau opens (FY27)','Wittichenau full volumes (FY28)','','60M target (FY30)'][i[0].dataIndex-1]||''}}}}});
+
+/* GM bridge waterfall */
+(function(){
+  const steps=[{l:'2Q25 GM',v:57.7},{l:'FX',v:-2.3},{l:'US tariffs',v:-0.9},{l:'Channel mix',v:-0.3},{l:'Capacity absorption',v:+0.3},{l:'Pricing',v:+0.1},{l:'2Q26 GM',v:54.6}];
+  let run=57.7;const bars=steps.map((s,i)=>{
+    if(i===0||i===steps.length-1)return{y:[0,s.v],c:'rgba(91,141,239,.75)'};
+    const a=run,b=run+s.v;run=b;return{y:[a,b],c:s.v<0?'rgba(248,113,113,.8)':'rgba(74,222,128,.8)'};});
+  mk('chGmBridge',{type:'bar',data:{labels:steps.map(s=>s.l),datasets:[{data:bars.map(b=>b.y),backgroundColor:bars.map(b=>b.c),borderRadius:4,borderSkipped:false}]},
+    options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:50,max:60,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const s=steps[c.dataIndex];return(c.dataIndex===0||c.dataIndex===steps.length-1)?s.v+'%':(s.v>0?'+':'')+s.v.toFixed(1)+'pp'}}}}}});
+})();
+
+/* Headwind fade */
+mk('chHeadwindFade',{type:'bar',data:{labels:['1Q26','2Q26','3Q26E','4Q26E'],datasets:[
+  {label:'FX (bps on margin)',data:[-170,-230,-60,0],backgroundColor:'rgba(248,113,113,.75)',borderRadius:4},
+  {label:'US tariffs (bps)',data:[0,-90,-100,-50],backgroundColor:'rgba(251,191,36,.75)',borderRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{x:{stacked:true},y:{...gridOpt,stacked:true,ticks:{callback:v=>v+'bps'}}},
+  plugins:{tooltip:{mode:'index',intersect:false,callbacks:{footer:()=>'1Q26 shows total margin decline (-170bps); FX/tariff split per mgmt guidance from 2Q.'}}}}});
+
+/* Regions stacked */
+mk('chRegions',{type:'bar',data:{labels:FY,datasets:[
+  {label:'Americas',data:[488.0,667.4,804.7,943.7,1085.7,1175.1,1329.0,1474.6],backgroundColor:'rgba(91,141,239,.7)',borderRadius:4},
+  {label:'EMEA',data:[375.3,449.1,529.5,644.9,785.2,886.2,1008.5,1128.8],backgroundColor:'rgba(212,163,115,.75)',borderRadius:4},
+  {label:'APAC',data:[96.9,123.0,152.4,211.8,221.8,289.6,375.6,483.4],backgroundColor:'rgba(74,222,128,.7)',borderRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{x:{stacked:true},y:{...gridOpt,stacked:true,title:{display:true,text:'€M'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Region growth 2Q26 */
+mk('chRegionGrowth',{type:'bar',data:{labels:['Americas','EMEA','APAC','Group'],datasets:[
+  {label:'Constant currency',data:[14,11,30,14],backgroundColor:'rgba(74,222,128,.75)',borderRadius:5},
+  {label:'Reported (EUR)',data:[3.8,10.5,22.5,7.7],backgroundColor:'rgba(91,141,239,.6)',borderRadius:5}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': +'+c.parsed.y+'%',footer:i=>i[0].dataIndex===1?'EMEA ex-Middle East conflict ≈ +14% ccy':''}}}}});
+
+/* Revenue & growth */
+mk('chRevenue',{type:'bar',data:{labels:FY,datasets:[
+  {label:'Revenue €M',data:[962.0,1242.8,1491.9,1804.7,2097.4,2356.8,2719.3,3093.3],backgroundColor:FY.map((_,i)=>i<5?'rgba(212,163,115,.75)':'rgba(212,163,115,.4)'),borderRadius:5},
+  {label:'ccy growth %',data:[36.7,23.3,19.9,22.0,18.1,15.3,14.9,13.7],type:'line',yAxisID:'y1',borderColor:C.green,backgroundColor:C.green,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,title:{display:true,text:'€M'}},y1:{position:'right',grid:{display:false},min:0,max:40,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Margins */
+mk('chMargins',{type:'line',data:{labels:FY,datasets:[
+  {label:'Adj. gross margin',data:[57.0,62.3,62.1,58.8,59.1,57.5,57.4,57.8],borderColor:C.cork,backgroundColor:C.cork,tension:.3,pointRadius:4},
+  {label:'Adj. EBITDA margin',data:[30.4,35.0,32.4,30.8,31.8,30.5,30.8,31.4],borderColor:C.blue,backgroundColor:C.blue,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:25,max:65,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{mode:'index',intersect:false,callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+'%'}}}}});
+
+/* EBITDA & EPS */
+mk('chEbitdaEps',{type:'bar',data:{labels:FY,datasets:[
+  {label:'Adj. EBITDA €M',data:[292.3,434.6,482.7,555.0,667.0,719.6,838.0,970.5],backgroundColor:FY.map((_,i)=>i<5?'rgba(91,141,239,.7)':'rgba(91,141,239,.4)'),borderRadius:5},
+  {label:'Adj. diluted EPS €',data:[0.87,0.98,1.13,1.28,1.85,2.09,2.49,2.90],type:'line',yAxisID:'y1',borderColor:C.cork,backgroundColor:C.cork,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,title:{display:true,text:'€M'}},y1:{position:'right',grid:{display:false},min:0,max:3.2,ticks:{callback:v=>'€'+v}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* FCF */
+mk('chFcf',{type:'bar',data:{labels:FY,datasets:[
+  {label:'FCF (CFO − capex) €M',data:[159.1,162.5,258.0,354.8,299.4,364.3,475.3,584.2],backgroundColor:FY.map((_,i)=>i<5?'rgba(74,222,128,.7)':'rgba(74,222,128,.4)'),borderRadius:5},
+  {label:'Capex €M',data:[null,null,null,59,84.9,127.3,130.5,129.9],type:'line',borderColor:C.red,backgroundColor:C.red,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,title:{display:true,text:'€M'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Quarterly revenue */
+mk('chQuarterly',{type:'bar',data:{labels:['1Q25','2Q25','3Q25','4Q25','1Q26','2Q26','3Q26E','4Q26E'],datasets:[
+  {label:'Revenue €M',data:[361.7,574.3,635.0,526.3,401.9,618.3,724.7,609.9],backgroundColor:['rgba(212,163,115,.75)','rgba(212,163,115,.75)','rgba(212,163,115,.75)','rgba(212,163,115,.75)','rgba(212,163,115,.75)','rgba(212,163,115,.75)','rgba(212,163,115,.4)','rgba(212,163,115,.4)'],borderRadius:5},
+  {label:'ccy growth %',data:[19.0,18.0,16.0,20.0,17.8,14.0,15.3,15.0],type:'line',yAxisID:'y1',borderColor:C.green,backgroundColor:C.green,tension:.3,pointRadius:3},
+  {label:'Reported growth %',data:[19.4,19.3,12.4,15.5,11.1,7.7,14.1,15.9],type:'line',yAxisID:'y1',borderColor:C.red,backgroundColor:C.red,borderDash:[5,4],tension:.3,pointRadius:3}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,title:{display:true,text:'€M'}},y1:{position:'right',grid:{display:false},min:0,max:25,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Quarterly margins */
+mk('chQtrMargins',{type:'line',data:{labels:['1Q25','2Q25','3Q25','4Q25','1Q26','2Q26','3Q26E','4Q26E'],datasets:[
+  {label:'Adj. gross margin',data:[60.3,57.7,60.5,58.1,57.4,54.6,58.2,60.0],borderColor:C.cork,backgroundColor:C.cork,tension:.3,pointRadius:4},
+  {label:'Adj. EBITDA margin',data:[28.2,34.8,34.4,27.8,26.5,32.1,32.8,29.1],borderColor:C.blue,backgroundColor:C.blue,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:24,max:64,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{mode:'index',intersect:false}}}});
+
+/* Leverage */
+mk('chLeverage',{type:'line',data:{labels:['Apr-21 (LBO)','FY23','FY24','FY25','FY26E','FY27E','FY28E'],datasets:[
+  {label:'Net debt / adj. EBITDA (lease-adj, GS)',data:[6.0,3.4,1.8,1.51,1.43,0.88,0.35],borderColor:C.red,backgroundColor:'rgba(248,113,113,.15)',fill:true,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,scales:{y:{...gridOpt,min:0,max:6.5,ticks:{callback:v=>v+'×'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+'× net debt/EBITDA',footer:i=>i[0].dataIndex===0?'>6× at L Catterton buyout':(i[0].dataIndex===6?'Bernstein & MS model net cash by FY28':'')}}}}});
+
+/* Price targets */
+mk('chPTs',{type:'bar',data:{labels:['UBS','BTIG','HSBC (final)','Goldman','Seaport','Jefferies','Bernstein','Piper Sandler','Evercore','MS','Deutsche Bank'],datasets:[
+  {label:'Price target $',data:[77,60,54,52.5,52,50,50,50,48,47,41],backgroundColor:['rgba(74,222,128,.75)','rgba(74,222,128,.7)','rgba(154,163,184,.5)','rgba(74,222,128,.7)','rgba(74,222,128,.7)','rgba(74,222,128,.7)','rgba(251,191,36,.7)','rgba(74,222,128,.7)','rgba(74,222,128,.7)','rgba(251,191,36,.7)','rgba(74,222,128,.7)'],borderRadius:5}]},
+  options:{maintainAspectRatio:false,indexAxis:'y',scales:{x:{...gridOpt,min:0,max:85,ticks:{callback:v=>'$'+v}}},
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.x+(['Buy','Buy','Buy (coverage ended Mar-26)','Buy','Buy','Buy','Market-Perform','Overweight','Outperform','Equal-weight','Buy'][c.dataIndex]?' · '+['Buy','Buy','Buy (coverage ended Mar-26)','Buy','Buy','Buy','Market-Perform','Overweight','Outperform','Equal-weight','Buy'][c.dataIndex]:'')}}},
+  },plugins:[{id:'priceLine',afterDraw(ch){const x=ch.scales.x.getPixelForValue(43.41);const ctx=ch.ctx;ctx.save();ctx.strokeStyle='#e8eaf0';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(x,ch.chartArea.top);ctx.lineTo(x,ch.chartArea.bottom);ctx.stroke();ctx.fillStyle='#e8eaf0';ctx.font='bold 11px Segoe UI';ctx.fillText('$43.41 (Jun 3)',x+6,ch.chartArea.top+14);ctx.restore();}}]});
+
+/* Peer P/E */
+mk('chPeerPE',{type:'bar',data:{labels:['BIRK (current)','BIRK @ GS PT','Crocs','Footwear/lifestyle peers (GS avg)','MS lifestyle brands','Luxury footwear (hist.)','On (peak, EV/EBITDA basis)'],datasets:[
+  {label:'NTM / FY26 P/E (×)',data:[14.9,20.8,9.7,21,24.2,20,24],backgroundColor:['rgba(212,163,115,.85)','rgba(212,163,115,.45)','rgba(248,113,113,.7)','rgba(91,141,239,.7)','rgba(91,141,239,.7)','rgba(167,139,250,.7)','rgba(74,222,128,.7)'],borderRadius:5}]},
+  options:{maintainAspectRatio:false,indexAxis:'y',scales:{x:{...gridOpt,ticks:{callback:v=>v+'×'}}},plugins:{legend:{display:false},tooltip:{callbacks:{footer:i=>['Bernstein, May-26','Implied at $52.50 PT','The bear-case comp','NKE, ADS, ONON, DECK, LULU, CROX…','Per MS 2Q26 note','Tod’s / Jimmy Choo pre-2019 avg ~20x','On peaked up to 24x EBITDA'][i[0].dataIndex]}}}}});
+
+/* ---------- MAPS ---------- */
+const tiles='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const attrib='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>';
+
+/* Manufacturing map */
+if(document.getElementById('map-mfg')){
+const m1=L.map('map-mfg',{scrollWheelZoom:false}).setView([47.5,4],5);
+L.tileLayer(tiles,{attribution:attrib,maxZoom:18}).addTo(m1);
+const mfgSites=[
+ {n:'Görlitz, Germany',c:[51.153,14.989],r:13,col:C.cork,d:'<b>Görlitz — legacy production hub</b><br>Cork-latex footbed production + sandal final assembly. EVA machinery moved to Pasewalk; freed halls target <b>+30% total footbed capacity by end-FY26</b>.'},
+ {n:'Pasewalk, Germany',c:[53.506,13.989],r:13,col:C.blue,d:'<b>Pasewalk — greenfield (2023)</b><br>Molded EVA/PU production, <b>~10M pairs in FY25</b>. Launch cost ~150bps of margin; fully absorbed by 3Q FY26.'},
+ {n:'Wittichenau, Germany',c:[51.383,14.246],r:12,col:C.green,d:'<b>Wittichenau — brownfield (opens FY27)</b><br>78,000 sqm bought from bankruptcy for <b>€18M</b> (€240/sqm) + €60M retrofit. Sandals, clogs, footbeds — attacks the clog bottleneck. Full volumes FY28.'},
+ {n:'St. Katharinen, Germany',c:[50.583,7.367],r:8,col:'#8a93a8',d:'<b>St. Katharinen</b><br>Legacy site near the company’s Rhineland home base (supplemental — not detailed in the research folder).'},
+ {n:'Steinau, Germany',c:[50.317,9.467],r:8,col:'#8a93a8',d:'<b>Steinau</b><br>Legacy components site (supplemental — not detailed in the research folder).'},
+ {n:'Arouca, Portugal',c:[40.929,-8.245],r:12,col:C.amber,d:'<b>Arouca, Portugal — components</b><br>Leather uppers / stitching / pre-forming feeding German assembly. Workforce scaled <b>100 → 800</b>; 6,000 sqm; extension live FY27. Also: ~95% of cork is sourced from Portugal.'},
+ {n:'Linz am Rhein (HQ area)',c:[50.569,7.283],r:9,col:C.purple,d:'<b>Rhineland HQ</b><br>Corporate home of Birkenstock (Linz am Rhein / Cologne offices). Holding plc listed on NYSE.'},
+ {n:'Paris — 1774 design office',c:[48.864,2.33],r:9,col:C.purple,d:'<b>Paris — 1774 design office</b><br>Designs the €405–890 luxury line and collabs (Dior, Valentino, Rick Owens, Manolo Blahnik).'}];
+mfgSites.forEach(s=>L.circleMarker(s.c,{radius:s.r,color:s.col,weight:2,fillColor:s.col,fillOpacity:.35}).addTo(m1).bindPopup(s.d));
+L.polyline([[40.929,-8.245],[51.153,14.989]],{color:C.amber,weight:1.5,dashArray:'6 6',opacity:.6}).addTo(m1).bindPopup('Components & cork flow: Portugal → German final assembly');
+}
+
+/* Geographic revenue map */
+if(document.getElementById('map-geo')){
+const m2=L.map('map-geo',{scrollWheelZoom:false,worldCopyJump:true}).setView([30,10],2);
+L.tileLayer(tiles,{attribution:attrib,maxZoom:18}).addTo(m2);
+const regions=[
+ {n:'Americas',c:[39,-98],rev:1086,share:52,g:'+14% ccy (2Q26)',col:C.blue,d:'<b>Americas — €1,086M FY25 (52%)</b><br>2Q26: +14% ccy / +3.8% reported (FX). EBITDA margin 33.1%. The profit engine; ~20%+ US tariffs on every imported pair. FY28E: €1,475M (GS).'},
+ {n:'EMEA',c:[50,10],rev:785,share:37,g:'+11% ccy (2Q26)',col:C.cork,d:'<b>EMEA — €785M FY25 (37%)</b><br>2Q26: +11% ccy, ~300bps Middle East drag (€6M lost; €10–12M H2 risk). Highest margin region (34.8%). Underlying European market flat-to-down — BIRK gaining share. FY28E: €1,129M.'},
+ {n:'APAC',c:[20,110],rev:222,share:11,g:'+30% ccy (2Q26)',col:C.green,d:'<b>APAC — €222M FY25 (11%)</b><br>2Q26: +30% ccy — ~2× group. Highest ASP & closed-toe penetration; strongest growth India, China, Japan; China only ~2% of group sales. Guided to <b>double in 3 years</b>; FY28E: €483M. ~50% of new stores open here.'}];
+regions.forEach(r=>{
+ L.circleMarker(r.c,{radius:Math.sqrt(r.rev)/2.2,color:r.col,weight:2,fillColor:r.col,fillOpacity:.3}).addTo(m2).bindPopup(r.d);
+ L.marker(r.c,{icon:L.divIcon({className:'',html:'<div style="color:#e8eaf0;font-weight:800;font-size:12px;text-shadow:0 1px 4px #000;white-space:nowrap;transform:translate(-50%,-50%)">'+r.n+' '+r.share+'%</div>',iconSize:[0,0]})}).addTo(m2);
+});
+const geoExtras=[
+ {c:[-37.81,144.96],col:C.purple,d:'<b>Australia — distributor acquired Oct-2025</b><br>AUD 27M base price; AUD 88.6M TTM revenue; 2 owned stores (Melbourne), 300+ wholesale accounts. Template for converting markets to direct.'},
+ {c:[51.5,14.5],col:C.red,d:'<b>Germany — the supply base</b><br>All footbeds + >95% of assembly. See Manufacturing map.'},
+ {c:[26.5,52],col:C.red,d:'<b>Middle East — the 2Q26 disruption</b><br>Conflict & Strait of Hormuz shipping blocks: €6M revenue lost in 2Q26, €10–12M H2 risk. Inventory rerouted to APAC & North America.'}];
+geoExtras.forEach(e=>L.circleMarker(e.c,{radius:6,color:e.col,weight:2,fillColor:e.col,fillOpacity:.5}).addTo(m2).bindPopup(e.d));
+}
+</script>
+</body>
+</html>
